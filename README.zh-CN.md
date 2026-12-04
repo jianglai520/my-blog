@@ -88,7 +88,7 @@ npm run eval:rag  # RAG 检索评测（Recall@5 / MRR / P95）
 | ⚙️ **站点设置** | 后台可随时修改博主名/简介/GitHub/邮箱/**头像（可上传或填 URL）**/备案号，前台即时生效 |
 | 🌗 **深浅色主题** | header 切换按钮；跟随系统偏好 + 手动选择记忆（localStorage） |
 | 💬 评论区 | 昵称 + 内容，**可选上传访客头像**（96×96 WebP，data URL 存库），即时显示；**博主可在后台回复**；**游客可在评论区回复**（独立线程，不会显示成博主回复）；后台可单删 / **多选批量删除**（IP 60 秒限流） |
-| 💬 **留言板** | 独立留言页 `/guestbook`，**信件/编辑风**（宋体信件卡片、署名行、引号装饰），匿名可发 + IP 限流；**可选上传头像**；**博主可在后台回复**；**游客可回信**（独立线程）；后台可删 |
+| 💬 **留言板** | 独立留言页 `/guestbook`，**信件/编辑风**（宋体信件卡片、署名行、引号装饰），匿名可发 + IP 限流；**可选上传头像**；**博主可在后台主动发布留言**（带「博主」标识）；**博主可回复**；**游客可回信**（独立线程）；后台可删 |
 | ✉️ **站内私信** | 关于页底部私信表单（昵称/联系方式可选，**内容仅站长可见**），匿名可发 + IP 限流，后台管理查看/删除 |
 | 🏷️ **技能页** | `/skills` **Bento + 雷达图**（按分组展示能力分布 + 平均分圆环）+ **核心技术栈**大卡 + 等级文案；后台支持**逐技能独立保存/删除**、分组排序、实时预览，以及描述/年限/图标/核心标记 |
 | 📁 **项目展示** | `/projects` 项目列表页（**紧凑毛玻璃卡片**，点进 `/projects/[slug]` 详情页查看完整简介）；后台**每个项目独立保存/删除**（互不影响），名称/年份/描述/技术栈/链接，**封面支持本地上传或 URL** + **16:9 裁剪预览与位置滑块**，面试展示 |
@@ -296,6 +296,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOi...
 | `name` | text | 留言者昵称 |
 | `content` | text | 留言内容 |
 | `ip` | text（可空） | 留言者 IP 哈希（60 秒限流用） |
+| `is_admin` | boolean | `true` = 博主主动发布的留言，前台显示「博主」标识 |
 | `reply` | text（可空） | 博主回复（null 表示未回复） |
 | `replied_at` | timestamptz（可空） | 回复时间 |
 | `created_at` | timestamptz | 创建时间 |
@@ -354,9 +355,11 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOi...
 
 公开读的文章图片存储桶（INSERT / DELETE / UPDATE 仅博主可操作；项目封面也复用此桶的 `projects/` 目录）。`0024_storage_admin_update.sql` 的 UPDATE 策略用于 `upsert` 覆盖（如图片压缩脚本）。
 
-> 以上建表 / 加列 / RLS / bucket 脚本见 `supabase/migrations/`（0001~0026），需在 Supabase 控制台 SQL Editor 手动执行，脚本幂等、不影响已有数据。
+> 以上建表 / 加列 / RLS / bucket 脚本见 `supabase/migrations/`（0001~0027），需在 Supabase 控制台 SQL Editor 手动执行，脚本幂等、不影响已有数据。
 >
 > **0026** 收回 `anon` 对 `comments` / `guestbook_messages` / `replies` 的表级 `SELECT`，改为按列授权并排除 `ip`。公开页面走 Drizzle（`DATABASE_URL`）读库，不受影响；以后新增匿名可读列时，记得同步修改 `0026_column_privileges.sql` 的列清单。
+>
+> **0027** 为 `guestbook_messages` 增加 `is_admin`（默认 `false`），标记博主主动发布的留言。该列**没有**授权给 `anon`，前台通过 Drizzle 读取，不需要暴露给 PostgREST。
 
 ---
 
@@ -383,10 +386,10 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOi...
 | 安全响应头 | `X-Content-Type-Options`、`Referrer-Policy`、`X-Frame-Options: DENY`、`Permissions-Policy`，以及 `Content-Security-Policy-Report-Only`（观察期，只上报不拦截） |
 | Storage 加固 | `post-images` 桶配置 MIME 白名单 + 20MB 单文件上限（浏览器直传场景） |
 
-首次部署需在 Supabase 控制台执行：
+从全新 Supabase 项目复现博客，请按[复现型 Skill：从配置到发布第一篇文章](skills/reproduce-jianglai-blog/SKILL.md)操作。可以让 Codex 读取该文件，从当前进度开始。下面是首次部署的管理员配置：
 
 ```sql
--- 1. 在 SQL Editor 依次执行 supabase/migrations/0001_init.sql、0002_rls.sql
+-- 1. 在 SQL Editor 按编号执行当前版本 supabase/migrations/ 下的全部迁移，然后创建自己的 Auth 用户
 -- 2. 把自己的账号标记为博主：
 INSERT INTO profiles (id, is_admin)
 SELECT id, true FROM auth.users WHERE email = '你的登录邮箱'
