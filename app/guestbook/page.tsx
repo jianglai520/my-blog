@@ -80,12 +80,19 @@ export default async function GuestbookPage() {
                 <div className="mt-5 flex items-center justify-end gap-2.5">
                   <Avatar
                     name={message.name}
-                    avatarUrl={message.avatar_data ?? ""}
+                    avatarUrl={
+                      message.is_admin ? settings.avatar_url : (message.avatar_data ?? "")
+                    }
                     size={26}
                   />
                   <span className="font-serif text-xs text-fg-faint">
                     — {message.name}
                   </span>
+                  {message.is_admin && (
+                    <span className="rounded-full bg-brand-500/15 px-1.5 py-0.5 text-[10px] text-brand-300">
+                      博主
+                    </span>
+                  )}
                   <span aria-hidden="true" className="h-3 w-px bg-ink-600" />
                   <span className="font-mono text-[10.5px] text-fg-faint">
                     {formatDate(message.created_at)}

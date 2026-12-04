@@ -68,6 +68,8 @@ export const guestbookMessages = pgTable("guestbook_messages", {
   ip: text("ip"),
   // 访客头像：小尺寸 WebP data URL
   avatar_data: text("avatar_data"),
+  // true = 博主主动发布的留言（后台入口发布），前台据此显示“博主”标识
+  is_admin: boolean("is_admin").notNull().default(false),
   // 博主回复：reply 为空表示未回复
   reply: text("reply"),
   replied_at: timestamp("replied_at", { withTimezone: true, mode: "string" }),

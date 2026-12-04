@@ -6,6 +6,7 @@ import { getServerSupabase, requireAdmin } from "@/lib/server/supabase";
 import { getClientIp, hashIp } from "@/lib/server/ip";
 import { checkRateLimit } from "@/lib/server/rate-limit";
 import { guestbookSchema } from "@/lib/validations/guestbook";
+import { getSiteSettings } from "@/lib/site";
 import { logger } from "@/lib/logger";
 
 export type GuestbookFormState = {
@@ -70,6 +71,47 @@ export async function createGuestbookMessage(
 
   revalidatePath("/guestbook");
   return { message: "✅ 留言成功！", success: true };
+}
+
+/**
+ * 博主主动发布留言（后台“留言板留言”入口）。
+ * 与访客留言同表存储，用 is_admin = true 区分，前台据此显示“博主”标识；
+ * 昵称取站点设置的博主名，头像由前台按 settings.avatar_url 渲染。
+ */
+export async function createAdminGuestbookMessage(
+  _prev: GuestbookFormState,
+  formData: FormData,
+): Promise<GuestbookFormState> {
+  try {
+    await requireAdmin();
+  } catch {
+    return { message: "❌ 无权限执行此操作", success: false };
+  }
+
+  const content = String(formData.get("content") ?? "").trim();
+  if (!content) return { message: "❌ 留言内容不能为空", success: false };
+  if (content.length > 1000) return { message: "❌ 留言最长 1000 字", success: false };
+
+  // 站点设置读取失败时退化为“博主”，不影响发布
+  const settings = await getSiteSettings().catch(() => null);
+  const ipHash = hashIp(getClientIp(await headers()));
+  const supabase = await getServerSupabase();
+
+  const { error } = await supabase.from("guestbook_messages").insert({
+    name: settings?.author_name || "博主",
+    content,
+    ip: ipHash,
+    is_admin: true,
+  });
+
+  if (error) {
+    logger.error("发布博主留言失败:", error);
+    return { message: "❌ 发布失败，请稍后重试", success: false };
+  }
+
+  revalidatePath("/guestbook");
+  revalidatePath("/admin");
+  return { message: "✅ 留言已发布", success: true };
 }
 
 export type GuestbookReplyState = {
