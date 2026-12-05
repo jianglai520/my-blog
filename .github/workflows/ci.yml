@@ -26,6 +26,9 @@ jobs:
       - name: Migration checks
         run: npm run check:migrations
 
+      - name: Cache policy checks
+        run: npm run check:cache
+
       - name: TypeScript
         run: npx tsc --noEmit
 

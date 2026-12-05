@@ -14,6 +14,7 @@
     "prepare": "node scripts/setup-hooks.mjs",
     "check:markdown": "node scripts/check-markdown.mjs",
     "check:migrations": "node scripts/check-migrations.mjs",
+    "check:cache": "node scripts/check-cache-policy.mjs",
     "cleanup:storage": "node scripts/cleanup-storage.mjs",
     "backfill:reading": "node scripts/backfill-reading-time.mjs",
     "eval:rag": "node scripts/eval-rag.mjs"

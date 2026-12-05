@@ -67,6 +67,7 @@ npm run test:e2e       # Playwright E2E（生产模式，需先 build）
 npm run eval:rag       # RAG 检索评测（Recall@5 / MRR / P95）
 npm run cleanup:storage # Storage 孤儿文件扫描（默认预演，不删除）
 npm run check:migrations # 迁移编号与幂等静态检查
+npm run check:cache    # 缓存周期护栏（revalidate/unstable_cache 不得低于 600s）
 node scripts/optimize-storage-images.mjs           # 图片压缩预演（dry-run）
 node scripts/optimize-storage-images.mjs --apply   # 备份原图后覆盖压缩
 ```
@@ -85,6 +86,7 @@ node scripts/optimize-storage-images.mjs --apply   # 备份原图后覆盖压缩
 - **鉴权快速路径**：`proxy.ts` 用 `auth.getClaims()` 本地验签（ES256 + JWKS 缓存，失败回退 `getUser()`），并通过 `x-admin-id` / `x-admin-email` 内部请求头传递身份；`requireAdmin()` 优先读该头，无头时回退 `getUser()`。
 - **proxy matcher 必须覆盖全站**（只排除 `_next/static`、`_next/image` 与静态文件后缀）：删头逻辑必须位于函数最前面，且任何提前 `return` 都要用 `NextResponse.next({ request })`，否则客户端可伪造身份头命中 `requireAdmin()` 快速路径。**不要把 matcher 收回 `/admin`**。
 - **文章/项目详情页是 ISR**：`revalidate = 3600` + `generateStaticParams` 预渲染；修改数据后靠 `updateTag("posts")` 与 `revalidatePath` 立即失效，不要再改成每次请求 SSR，也不要把周期缩回 60 秒（会显著放大 Fluid CPU 与 ISR 写入）
+- **缓存周期护栏**：`npm run check:cache` 会扫描 `app/**/{page,layout}.tsx` 与 `lib/**`，任何 `revalidate` / `unstable_cache` 低于 600 秒直接失败（管理端短缓存需在脚本 ALLOWLIST 中显式豁免）。调阈值必须同步 README 与本文档
 
 - 安全响应头在 `next.config.ts`（nosniff / Referrer-Policy / X-Frame-Options / Permissions-Policy），CSP 目前是 **Report-Only**（只观察不拦截）；确认无遗漏后再改成强制的 `Content-Security-Policy`
 - `/api/download` 必须用 `new URL()` 与**本站 Supabase hostname 精确比对**，并要求路径以 `/storage/v1/object/public/post-images/` 开头，**禁止用 `includes` / `endsWith(".supabase.co")` 做白名单**；接口按 IP 限流（30 次/分）并拒绝 >20MB 文件
@@ -104,7 +106,7 @@ node scripts/optimize-storage-images.mjs --apply   # 备份原图后覆盖压缩
 
 - 单测聚焦**纯逻辑 + 权限分支**（mock `@/lib/server/supabase`；mock 清理用 `vi.resetAllMocks()`）
 - E2E **必须用生产模式**（`build + start`，不用 dev）；登录测试凭据走 `TEST_EMAIL`/`TEST_PASSWORD` 环境变量（未配置跳过）
-- CI 门禁：lint → `tsc --noEmit` → `test:coverage`（语句 48 / 分支 43 / 函数 38 / 行 50）→ build → E2E；`main` 分支缺 `DATABASE_URL` 时构建/E2E **直接失败**，不允许静默跳过；类型错误必须当场修掉
+- CI 门禁：lint → `tsc --noEmit` → `check:migrations` → `check:cache` → `test:coverage`（语句 48 / 分支 43 / 函数 38 / 行 50）→ build → E2E；`main` 分支缺 `DATABASE_URL` 时构建/E2E **直接失败**，不允许静默跳过；类型错误必须当场修掉
 - E2E 包含 **axe 无障碍**（关闭 `color-contrast`，属于已知设计取舍）；新增公开页面时同步加入 `e2e/a11y.spec.ts` 的 `PAGES`
 - 服务端日志统一用 `lib/logger.ts`（单行 JSON）；健康检查是 `GET /api/health`
 - Dependabot 分支不触发 Vercel 预览部署（`vercel.json` → `git.deploymentEnabled`）；测试工具链 major 在 `dependabot.yml` 中忽略
