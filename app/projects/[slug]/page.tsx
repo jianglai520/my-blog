@@ -6,8 +6,8 @@ import { ExternalLink, FolderGit2, GitFork, ArrowLeft } from "lucide-react";
 import { getSiteSettings } from "@/lib/site";
 import { parseProjects, splitTech, projectSlug } from "@/lib/projects";
 
-/** 项目详情 ISR：60 秒，构建时按 site_settings 里的项目预渲染 */
-export const revalidate = 60;
+/** 项目详情 ISR：1 小时，构建时按 site_settings 里的项目预渲染；保存项目时主动失效 */
+export const revalidate = 3600;
 
 /**
  * Next.js 16 的路径参数不会自动解码：中文 slug 会以 `%E4%B8%AD%E6%96%87` 传入，

@@ -23,12 +23,13 @@ import { formatDateTime, postHref, readingMinutes } from "@/lib/format";
 const SITE_URL = "https://jianglai520.com";
 
 /**
- * 文章页 ISR：60 秒。
+ * 文章页 ISR：1 小时。
  * - 构建时预渲染全部已发布文章，首访直接命中 CDN，不再每次走 Serverless
- * - 新文章按需渲染并缓存；过期后 stale-while-revalidate
+ * - 新文章按需渲染并缓存；发文/编辑/删除/评论都会 revalidatePath 主动失效
+ * - 60 秒会让爬虫每次访问都触发 Markdown + Shiki 全量重渲染，CPU 成本极高
  * - 预渲染失败时返回空数组，不影响构建（退化为按需渲染）
  */
-export const revalidate = 60;
+export const revalidate = 3600;
 
 export async function generateStaticParams() {
   try {

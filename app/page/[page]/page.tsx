@@ -1,7 +1,8 @@
 import { notFound, permanentRedirect } from "next/navigation";
 import HomeContent from "@/app/HomeContent";
 
-export const revalidate = 60;
+// 分页页同样是 ISR；写操作只主动失效 `/`，深层分页最多滞后 1 小时，可接受。
+export const revalidate = 3600;
 
 /**
  * 首页分页：/page/2、/page/3…
