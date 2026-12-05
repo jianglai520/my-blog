@@ -47,7 +47,7 @@ A full-stack personal blog built with **Next.js 16 + React 19 + Supabase + Verce
 | Error monitoring | **Sentry** (active once `SENTRY_DSN` is set) + custom `error.tsx` / `global-error.tsx` |
 | Analytics | **Vercel Analytics** (`@vercel/analytics`, enable in dashboard) |
 | Data backup | See **`BACKUP.md`**: `scripts/backup.mjs` exports JSON + `scripts/restore-drill.mjs` restore drill (temporary schema validation, verified) |
-| Performance | **ISR/CDN first**: homepage, post pages, and project detail are ISR (`revalidate=60`); `generateStaticParams` pre-renders 34 posts + 5 projects at build. Data layer `unstable_cache` + tag invalidation; heavy admin widgets lazy-loaded (`next/dynamic`); Vercel functions pinned to `sin1` (same region as Supabase) — admin login 5.3s → **1.0s**, article first paint ~**0.2s** (CDN hit) |
+| Performance | **ISR/CDN first**: homepage, post pages, and project detail are ISR (`revalidate=3600`, with `updateTag` / `revalidatePath` for on-demand invalidation); the data layer uses `unstable_cache` for 1 hour plus tag invalidation; `generateStaticParams` pre-renders 34 posts + 5 projects at build. Heavy admin widgets lazy-loaded (`next/dynamic`); Vercel functions pinned to `sin1` (same region as Supabase) — admin login 5.3s → **1.0s**, article first paint ~**0.2s** (CDN hit) |
 
 ```bash
 npm test          # unit tests
@@ -78,7 +78,7 @@ npm run eval:rag  # RAG retrieval eval (Recall@5 / MRR / P95)
 | 📎 **Attachment upload** | Insert PDF/Word/Excel/zip (**multi-select batch**, ≤20MB each, direct browser upload); rendered as a **file card with online preview + download** (PDF/txt/md inline, Office via Office Online Viewer); insertion works in both source and WYSIWYG modes |
 | 😀 **Emoji insertion** | Editor toolbar emoji panel, grouped emojis inserted at cursor |
 | 🏷️ **Tag system** | Tag posts; `/tags/xxx` tag pages (**two-column card grid**); tags on cards; empty tags hidden on homepage |
-| 🔍 **Search** | Nav search box (debounced), **relevance-ranked search** (title 3 / excerpt 2 / content 1 + trgm similarity), trgm GIN indexes; **60s result cache**, only a 500-char content snippet is fetched (avoids transferring full articles) |
+| 🔍 **Search** | Nav search box (debounced), **relevance-ranked search** (title 3 / excerpt 2 / content 1 + trgm similarity), trgm GIN indexes; **1-hour result cache** (invalidated by tag on publish/delete), only a 500-char content snippet is fetched (avoids transferring full articles) |
 | 🤖 **AI Q&A (RAG)** | Floating "Ask AI" on post pages: **hybrid retrieval** (pgvector Top8 + trgm keyword Top8 → fused Top5, max 2 chunks per post), **streaming SSE**, **clickable citations**, prompt-injection guard, DB-backed rate limit, and an **eval script** (`npm run eval:rag`) |
 | 📡 **RSS** | `/feed.xml` (Atom), injected into layout |
 | 🕒 **Uptime & changelog** | Footer shows **live site uptime** (days HH:MM:SS, ticks every second, hydration-safe); `/logs` renders a **commit-driven changelog** (GitHub API, 1h ISR cache, test/merge commits filtered, type badges + commit links) |
