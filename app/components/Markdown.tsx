@@ -16,7 +16,7 @@ import { renderMarkdownHtml } from "@/lib/markdown";
 const toHtml = unstable_cache(
   async (source: string) => renderMarkdownHtml(source),
   ["markdown-html-v4"],
-  { revalidate: 3600, tags: ["posts"] },
+  { revalidate: 86400, tags: ["posts"] },
 );
 
 export default async function Markdown({ source }: { source: string }) {

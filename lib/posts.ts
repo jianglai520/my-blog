@@ -29,7 +29,7 @@ export function mapPostTags(
  * 已发布文章分页列表（首页 / 标签页用），按时间倒序。
  * 返回 { posts, total }；page 从 1 开始。
  *
- * 缓存：unstable_cache（1 小时）+ tag "posts"（发布/编辑/删除时 updateTag 立即失效）。
+ * 缓存：unstable_cache（1 天）+ tag "posts"（发布/编辑/删除时 updateTag 立即失效）。
  */
 export const getPublishedPosts = unstable_cache(
   async (
@@ -61,13 +61,13 @@ export const getPublishedPosts = unstable_cache(
     return { posts: rows.map(mapPostTags), total };
   },
   ["published-posts"],
-  { revalidate: 3600, tags: ["posts"] },
+  { revalidate: 86400, tags: ["posts"] },
 );
 
 /**
  * 按 slug 或 id 查已发布文章（公开访问），带标签。
  * 兼容旧数字 id 链接：先按 slug，若 identifier 为纯数字再按 id 兜底。
- * 缓存 1 小时 + tag "posts"：文章详情页首屏少一次数据库往返。
+ * 缓存 1 天 + tag "posts"：文章详情页首屏少一次数据库往返。
  */
 const getPostByIdentifierCached = unstable_cache(
   async (identifier: string): Promise<PostWithTags | null> => {
@@ -89,7 +89,7 @@ const getPostByIdentifierCached = unstable_cache(
     return row ? mapPostTags(row) : null;
   },
   ["post-by-identifier"],
-  { revalidate: 3600, tags: ["posts"] },
+  { revalidate: 86400, tags: ["posts"] },
 );
 
 export async function getPostByIdentifier(
@@ -130,7 +130,7 @@ export async function getPostContextByIdentifier(
   return rows[0] ?? null;
 }
 
-/** 某篇文章已公开的评论（按时间正序，附带游客回复）。缓存 1 小时 + tag "comments" */
+/** 某篇文章已公开的评论（按时间正序，附带游客回复）。缓存 1 天 + tag "comments" */
 export type CommentWithReplies = Comment & { replies: Reply[] };
 
 const getCommentsCached = unstable_cache(
@@ -170,14 +170,14 @@ const getCommentsCached = unstable_cache(
     }));
   },
   ["post-comments"],
-  { revalidate: 3600, tags: ["comments"] },
+  { revalidate: 86400, tags: ["comments"] },
 );
 
 export async function getComments(postId: number): Promise<CommentWithReplies[]> {
   return getCommentsCached(postId);
 }
 
-/** 全部标签 + 已发布文章数（按文章数倒序，只含至少一篇文章的标签）。缓存 1 小时 + tag "posts" */
+/** 全部标签 + 已发布文章数（按文章数倒序，只含至少一篇文章的标签）。缓存 1 天 + tag "posts" */
 export const getTags = unstable_cache(
   async (): Promise<{ name: string; slug: string; count: number }[]> => {
     const rows = await db
@@ -196,7 +196,7 @@ export const getTags = unstable_cache(
     return rows.map((r) => ({ name: r.name, slug: r.slug, count: Number(r.count ?? 0) }));
   },
   ["all-tags"],
-  { revalidate: 3600, tags: ["posts"] },
+  { revalidate: 86400, tags: ["posts"] },
 );
 
 /**
@@ -215,10 +215,10 @@ export const getPublishedPostIdentifiers = unstable_cache(
     );
   },
   ["post-identifiers"],
-  { revalidate: 3600, tags: ["posts"] },
+  { revalidate: 86400, tags: ["posts"] },
 );
 
-/** 站点统计：已发布文章数 / 已通过评论数 / 总浏览量。缓存 1 小时 + tag "posts"/"comments" */
+/** 站点统计：已发布文章数 / 已通过评论数 / 总浏览量。缓存 1 天 + tag "posts"/"comments" */
 export const getSiteStats = unstable_cache(
   async (): Promise<{ postCount: number; commentCount: number; totalViews: number }> => {
     const [postRow, commentRow, viewRow] = await Promise.all([
@@ -242,7 +242,7 @@ export const getSiteStats = unstable_cache(
     };
   },
   ["site-stats"],
-  { revalidate: 3600, tags: ["posts", "comments"] },
+  { revalidate: 86400, tags: ["posts", "comments"] },
 );
 
 /** 某标签下的已发布文章（分页），标签不存在返回空 */
@@ -285,7 +285,7 @@ export async function getPostsByTag(
 }
 
 /**
- * 搜索已发布文章（相关性排序 + 1 小时缓存）。
+ * 搜索已发布文章（相关性排序 + 1 天缓存）。
  * 评分：
  *   标题命中 3 + 摘要命中 2 + 正文命中 1
  *   + 标题相似度 × 2 + 摘要相似度 × 1
@@ -369,7 +369,7 @@ const searchPostsCached = unstable_cache(
       .filter((post): post is PostWithTags => Boolean(post));
   },
   ["search-posts"],
-  { revalidate: 3600, tags: ["posts"] },
+  { revalidate: 86400, tags: ["posts"] },
 );
 
 export async function searchPosts(q: string, limit = 20): Promise<PostWithTags[]> {

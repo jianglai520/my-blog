@@ -62,7 +62,7 @@ const readSiteSettings = unstable_cache(
     };
   },
   ["site-settings"],
-  { revalidate: 3600, tags: ["site"] },
+  { revalidate: 86400, tags: ["site"] },
 );
 
 /**

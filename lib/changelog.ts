@@ -1,6 +1,6 @@
 /**
  * 站点更新日志：从 GitHub 公开仓库读取提交记录。
- * - 构建/请求时带 1 小时缓存（ISR），不需要手动维护 changelog 文件
+ * - 构建/请求时带 1 天缓存（ISR），不需要手动维护 changelog 文件
  * - 过滤测试提交与合并提交，保持页面干净
  * - 可选配置 GITHUB_TOKEN，避免匿名 API 的 60 次/小时限流
  */
@@ -10,7 +10,7 @@ import { logger } from "@/lib/logger";
 const REPO = "jianglai520/my-blog";
 const API = `https://api.github.com/repos/${REPO}/commits`;
 const PER_PAGE = 100;
-const REVALIDATE_SECONDS = 3600;
+const REVALIDATE_SECONDS = 86400;
 
 /** 这些提交不进更新日志 */
 const NOISE = /^(test:|Merge\b|Revert\b|Initial commit from Create Next App)/i;

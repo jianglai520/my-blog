@@ -33,11 +33,11 @@ const readVisitStats = unstable_cache(
     };
   },
   ["visit-stats"],
-  { revalidate: 3600, tags: ["visits"] },
+  { revalidate: 86400, tags: ["visits"] },
 );
 
 /**
- * 读取访客统计（1 小时缓存）。
+ * 读取访客统计（1 天缓存）。
  * 表尚未迁移时返回 0，不影响页面渲染。
  */
 export async function getVisitStats(): Promise<VisitStats> {

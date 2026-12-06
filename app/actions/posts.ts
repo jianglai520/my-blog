@@ -149,6 +149,7 @@ export async function createPost(
     await syncPostTags(supabase, created.id, tags ?? "");
 
     revalidatePath("/");
+    revalidatePath("/page/[page]", "page");
     revalidatePath("/archives");
     revalidatePath("/sitemap.xml");
     revalidatePath("/admin");
@@ -219,6 +220,7 @@ export async function updatePost(
     await syncPostTags(supabase, postId, tags ?? "");
 
     revalidatePath("/");
+    revalidatePath("/page/[page]", "page");
     revalidatePath("/admin");
     revalidatePath("/archives");
     revalidatePath("/sitemap.xml");
@@ -274,6 +276,7 @@ export async function deletePost(formData: FormData): Promise<void> {
 
     revalidatePath("/admin");
     revalidatePath("/");
+    revalidatePath("/page/[page]", "page");
     revalidatePath("/archives");
     revalidatePath("/sitemap.xml");
     updateTag("posts");
@@ -315,6 +318,7 @@ export async function batchDeletePosts(ids: number[]): Promise<void> {
 
   revalidatePath("/admin");
   revalidatePath("/");
+  revalidatePath("/page/[page]", "page");
   revalidatePath("/archives");
   revalidatePath("/sitemap.xml");
   updateTag("posts");
@@ -358,6 +362,7 @@ export async function togglePin(formData: FormData): Promise<PinState> {
     }
 
     revalidatePath("/");
+    revalidatePath("/page/[page]", "page");
     revalidatePath("/admin");
     updateTag("posts");
     return { success: true, message: pinned ? "已置顶" : "已取消置顶" };

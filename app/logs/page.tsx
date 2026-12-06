@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: "本站的功能迭代与问题修复记录，按时间倒序展示。",
 };
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 /** 上海时区日期片段（与全站一致） */
 function dateParts(iso: string) {
@@ -169,7 +169,7 @@ export default async function LogsPage() {
           </div>
 
           <p className="mt-6 text-center font-mono text-[11px] text-fg-faint">
-            git log --oneline · 自动同步，1 小时缓存
+            git log --oneline · 自动同步，1 天缓存
           </p>
         </>
       )}

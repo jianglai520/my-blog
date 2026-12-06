@@ -51,6 +51,20 @@ for (const file of walk(path.join(root, "app"))) {
   }
 }
 
+/** app 内组件的数据缓存（例如 Markdown 渲染结果） */
+for (const file of walk(path.join(root, "app"))) {
+  const rel = path.relative(root, file).replaceAll("\\", "/");
+  if (!/\.(ts|tsx)$/.test(rel)) continue;
+  const source = readFileSync(file, "utf8");
+  for (const match of source.matchAll(/revalidate:\s*(\d+)/g)) {
+    checked++;
+    const value = Number(match[1]);
+    if (value > 0 && value < MIN_REVALIDATE) {
+      errors.push(`${rel}: 组件缓存 revalidate: ${value}（应 >= ${MIN_REVALIDATE}）`);
+    }
+  }
+}
+
 /** 数据层 unstable_cache 周期 */
 for (const file of walk(path.join(root, "lib"))) {
   const rel = path.relative(root, file).replaceAll("\\", "/");
