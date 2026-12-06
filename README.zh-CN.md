@@ -47,7 +47,7 @@
 | 错误监控 | **Sentry**（`SENTRY_DSN` 配置后生效）+ 自定义 `error.tsx` / `global-error.tsx` |
 | 访问分析 | **Vercel Analytics**（`@vercel/analytics`，Dashboard 开启） |
 | 数据备份 | 见 **`BACKUP.md`**：`scripts/backup.mjs` 导出 JSON + `scripts/restore-drill.mjs` 恢复演练（临时 schema 校验，已执行通过） |
-| 性能优化 | **ISR + CDN 优先**：首页、文章页、项目详情页均为 ISR（`revalidate=3600`，内容变更靠 `updateTag` / `revalidatePath` 主动失效）；数据层 `unstable_cache` 同为 1 小时并用 tag 失效；构建期用 `generateStaticParams` 预渲染 34 篇文章 + 5 个项目；后台重组件用 `next/dynamic` 懒加载；Vercel 函数固定在 `sin1`（与 Supabase 同区域）——登录进后台 5.3s → **1.0s**，文章首屏约 **0.2s**（CDN 命中） |
+| 性能优化 | **ISR + CDN 优先**：首页、文章页、项目详情页均为 ISR（`revalidate=86400`，内容变更靠 `updateTag` / `revalidatePath` 主动失效）；数据层 `unstable_cache` 同为 1 天并用 tag 失效；构建期用 `generateStaticParams` 预渲染 34 篇文章 + 5 个项目；后台重组件用 `next/dynamic` 懒加载；Vercel 函数固定在 `sin1`（与 Supabase 同区域）——登录进后台 5.3s → **1.0s**，文章首屏约 **0.2s**（CDN 命中） |
 
 ```bash
 npm test          # 单元测试
@@ -78,10 +78,10 @@ npm run eval:rag  # RAG 检索评测（Recall@5 / MRR / P95）
 | 📎 **附件上传** | 文章可插入 PDF/Word/Excel/压缩包（**支持多选批量上传**，单个 ≤20MB，浏览器直传）；正文渲染为**附件卡片，带在线预览 + 下载**（PDF/txt/md 直接预览，Office 走 Office Online Viewer）；源码/可视化模式均可插入 |
 | 😀 **表情插入** | 编辑器工具栏「表情」面板，常用 emoji 分组点击插入光标处 |
 | 🏷️ **标签系统** | 写文章打标签；`/tags/xxx` 标签页（**双列卡片**）；首页卡片显示标签；无文章的标签不展示 |
-| 🔍 **搜索** | 导航搜索框（防抖），**相关性排序**（标题 3 / 摘要 2 / 正文 1 + trgm 相似度），trgm GIN 索引；**结果缓存 1 小时**（发文/删文时按 tag 立即失效），只取正文前 500 字（不再传输整篇文章） |
+| 🔍 **搜索** | 导航搜索框（防抖），**相关性排序**（标题 3 / 摘要 2 / 正文 1 + trgm 相似度），trgm GIN 索引；**结果缓存 1 天**（发文/删文时按 tag 立即失效），只取正文前 500 字（不再传输整篇文章） |
 | 🤖 **AI 问答（RAG）** | 文章页悬浮「问 AI」：**混合检索**（pgvector Top8 + trgm 关键词 Top8 → 融合 Top5，单篇最多 2 段）、**SSE 流式输出**、**可点击引用来源**、Prompt 注入防护、数据库限流，并带**评测脚本**（`npm run eval:rag`） |
 | 📡 **RSS** | `/feed.xml`（Atom），layout 注入订阅链接 |
-| 🕒 **运行时长 / 更新日志** | 页脚实时显示**本站已运行**时长（天 HH:MM:SS，逐秒跳动，避免 hydration 不一致）；`/logs` 从仓库提交自动生成**更新日志**（GitHub API、1 小时 ISR 缓存、过滤测试/合并提交、类型徽标 + 提交链接） |
+| 🕒 **运行时长 / 更新日志** | 页脚实时显示**本站已运行**时长（天 HH:MM:SS，逐秒跳动，避免 hydration 不一致）；`/logs` 从仓库提交自动生成**更新日志**（GitHub API、1 天 ISR 缓存、过滤测试/合并提交、类型徽标 + 提交链接） |
 | 👣 **访客统计** | 自建**累计 UV + 今日 UV**：IP/UA 做 SHA-256 哈希，同一访客每天只记一条，不保存原始 IP；首页统计行与页脚展示 |
 | 🧹 **存储清理** | 后台显示桶用量（文件数 · 体积）；`npm run cleanup:storage` 扫描引用并报告孤儿文件（默认预演）；每月 GitHub Action 清理超过 45 天且未被引用的文件 |
 | 🗂 **归档 / 关于** | 时间轴归档页（渐变时间线、月份折叠、Changelog 风格 commit 行：等宽日期/短编号/阅读时长/字数）；**开发者名片式关于页**（固定资料卡、Pinned 项目、技能、经历、私信表单、展示数量上限） |

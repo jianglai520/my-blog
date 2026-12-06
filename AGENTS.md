@@ -24,7 +24,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - 连接池：`lib/db.ts` 用 `pg` 驱动 + globalThis 缓存（生产模式也必须复用）；`next build` 默认多 worker，构建期连接池 `max=2`，并在 `next.config.ts` 限制 `experimental.cpus=4`，避免并发静态页打满 Supabase 连接池
 - **列表/搜索不要查整篇正文**：只 select 必要列；无摘要时的兜底用 `left(content, 500)`；阅读时长读 `posts.reading_minutes`、字数读 `posts.word_count`（发布/编辑时写入，历史数据用 `scripts/backfill-reading-time.mjs` 回填）
 - **后台列表只传文章元数据**：编辑时通过 `getPostContent` Server Action 按需取正文；后台 Tab 用客户端状态即时切换，文章/评论/留言/私信首次并行加载，切换不再走服务端导航
-- **页面默认用 ISR**（`export const revalidate = 3600`）；只有必须读取 cookie / 实时请求数据时才用 `force-dynamic`。不要为了“数据最新”滥用 `force-dynamic`，也不要缩短到 60 秒：爬虫会把每次过期访问都变成一次完整重渲染，直接烧 Fluid CPU 与 ISR 写入额度。内容变更应靠 `revalidatePath` / `updateTag` 主动失效
+- **页面默认用 ISR**（`export const revalidate = 86400`）；只有必须读取 cookie / 实时请求数据时才用 `force-dynamic`。不要为了“数据最新”滥用 `force-dynamic`，也不要缩短到 60 秒：爬虫会把每次过期访问都变成一次完整重渲染，直接烧 Fluid CPU 与 ISR 写入额度。内容变更应靠 `revalidatePath` / `updateTag` 主动失效
 - **分页优先用路径参数**（`/page/N`）；不要让根路由 `/` 读取 `searchParams`，否则首页会失去静态化与预取，点击导航比别的页面慢
 - **外部字体 CSS 不得阻塞渲染**：等页面 `load` 后再异步注入（`media="print"` → `onload` 切 `all`），不要把 Google Fonts 的 `<link rel="stylesheet">` 直接放 `<head>`
 - **列表卡片固定内容槽位**：封面统一 2:1，标题预留 2 行、摘要预留 1 行，标签最多 3 个且单行（元信息行不换行），网格用 `auto-rows-fr`；避免字体切换或内容长度导致卡片高度跳动
@@ -85,7 +85,7 @@ node scripts/optimize-storage-images.mjs --apply   # 备份原图后覆盖压缩
 
 - **鉴权快速路径**：`proxy.ts` 用 `auth.getClaims()` 本地验签（ES256 + JWKS 缓存，失败回退 `getUser()`），并通过 `x-admin-id` / `x-admin-email` 内部请求头传递身份；`requireAdmin()` 优先读该头，无头时回退 `getUser()`。
 - **proxy matcher 必须覆盖全站**（只排除 `_next/static`、`_next/image` 与静态文件后缀）：删头逻辑必须位于函数最前面，且任何提前 `return` 都要用 `NextResponse.next({ request })`，否则客户端可伪造身份头命中 `requireAdmin()` 快速路径。**不要把 matcher 收回 `/admin`**。
-- **文章/项目详情页是 ISR**：`revalidate = 3600` + `generateStaticParams` 预渲染；修改数据后靠 `updateTag("posts")` 与 `revalidatePath` 立即失效，不要再改成每次请求 SSR，也不要把周期缩回 60 秒（会显著放大 Fluid CPU 与 ISR 写入）
+- **文章/项目详情页是 ISR**：`revalidate = 86400` + `generateStaticParams` 预渲染；修改数据后靠 `updateTag("posts")` 与 `revalidatePath` 立即失效，不要再改成每次请求 SSR，也不要把周期缩回 60 秒（会显著放大 Fluid CPU 与 ISR 写入）
 - **缓存周期护栏**：`npm run check:cache` 会扫描 `app/**/{page,layout}.tsx` 与 `lib/**`，任何 `revalidate` / `unstable_cache` 低于 600 秒直接失败（管理端短缓存需在脚本 ALLOWLIST 中显式豁免）。调阈值必须同步 README 与本文档
 
 - 安全响应头在 `next.config.ts`（nosniff / Referrer-Policy / X-Frame-Options / Permissions-Policy），CSP 目前是 **Report-Only**（只观察不拦截）；确认无遗漏后再改成强制的 `Content-Security-Policy`
