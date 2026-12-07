@@ -204,6 +204,7 @@ body::before {
    全部用语义变量（--color-*），深浅色主题自动适配 */
 
 .markdown-body {
+  overflow-x: clip;
   font-size: 1.0625rem;
   line-height: 1.8;
   color: color-mix(in oklab, var(--color-fg) 92%, transparent);
@@ -413,6 +414,8 @@ body::before {
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
 }
 .markdown-body pre code {
+  overflow-wrap: normal;
+  word-break: normal;
   background: transparent;
   padding: 0;
   font-family: var(--font-mono), ui-monospace, monospace;

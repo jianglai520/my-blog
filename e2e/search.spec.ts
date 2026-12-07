@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test("搜索框跳转搜索页并展示结果", async ({ page }) => {
   await page.goto("/");
-  const searchInput = page.getByRole("searchbox");
+  const searchInput = page.getByRole("searchbox", { name: "搜索文章" });
   await expect(searchInput).toBeVisible();
 
   // 输入关键词（用已有文章标题的一部分，如"测试"）

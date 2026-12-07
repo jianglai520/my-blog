@@ -27,6 +27,17 @@ test("文章卡片可进入详情页", async ({ page }) => {
   await expect(page.locator(".markdown-body")).toBeVisible();
 });
 
+test("移动端最新发布显示文章封面", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const thumbnails = page.locator(".grid.gap-3 article img");
+  test.skip((await thumbnails.count()) === 0, "当前列表没有封面图");
+  await expect(thumbnails.first()).toBeVisible();
+  const box = await thumbnails.first().boundingBox();
+  expect(box?.width).toBeGreaterThan(70);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
 test("文章封面图全部加载成功", async ({ page }) => {
   await page.goto("/");
 

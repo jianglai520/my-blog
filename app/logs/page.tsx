@@ -147,7 +147,7 @@ export default async function LogsPage() {
                           >
                             {meta.label}
                           </span>
-                          <span className="min-w-0 flex-1 text-sm leading-relaxed text-fg">
+                          <span className="min-w-0 flex-[1_1_100%] break-words text-sm leading-relaxed text-fg sm:flex-1">
                             {entry.message}
                           </span>
                           <a

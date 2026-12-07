@@ -11,14 +11,14 @@ export default function PostListItem({ post }: { post: PostWithTags }) {
 
   return (
     <article className="glass group relative min-w-0 rounded-xl transition-all duration-200 hover:translate-x-1 hover:border-brand-400/50">
-      <div className="flex items-center gap-4 p-3 sm:gap-5 sm:p-4">
+      <div className="flex items-center gap-3 p-3 sm:gap-5 sm:p-4">
         {post.cover_image && (
-          <div className="relative hidden aspect-[16/10] w-28 shrink-0 overflow-hidden rounded-lg sm:block">
+          <div className="relative aspect-[16/10] w-20 shrink-0 overflow-hidden rounded-lg sm:w-28">
             <Image
               src={post.cover_image}
               alt=""
               fill
-              sizes="112px"
+              sizes="(max-width: 640px) 80px, 112px"
               className="object-cover transition-transform duration-300 group-hover:scale-105"
             />
           </div>
