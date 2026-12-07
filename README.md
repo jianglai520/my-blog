@@ -65,8 +65,8 @@ npm run eval:rag  # RAG retrieval eval (Recall@5 / MRR / P95)
 
 | Feature | Description |
 |---------|-------------|
-| 📄 Homepage | Hero (avatar/gradient title/**blob animation**/**stats row**/**learn-more CTA**) + post card grid (**teal glass cards**: 2:1 cover on top + glass content, hover lift/glow, **precomputed reading time**, tags, view count) + **pinned posts first** + **all non-empty tag chips** + **pagination (prev/next + direct page jump)**; list queries fetch only a **500-char content snippet** (no full articles) |
-| 📖 Post detail | **ISR-cached and served from CDN**; semantic slug links (legacy numeric id compatible, 301 redirect); tags, **view count (once per visitor per day)**, **reading time**; reading progress bar + table of contents (TOC) |
+| 📄 Homepage (Option B) | **Site-wide search** (`/` or Ctrl/Cmd+K to focus, submit to navigate) + **site stats** + **featured/pinned post** + popular topics (remaining tags collapsed) + **compact post list** (cover thumbnails, precomputed reading time, views, full-row links) + **path pagination** (prev/next + direct page jump); list queries fetch only a **500-char content snippet**; ISR and data caches remain **1 day** |
+| 📖 Post detail | **ISR-cached and served from CDN**; semantic slug links (legacy numeric id compatible, 301 redirect); tags, **view count (once per visitor per day)**, **reading time**; reading progress bar + TOC (expanded on desktop, collapsed on mobile, reduced-motion aware); wide tables and code scroll locally without overflowing the mobile page |
 | 📝 **Markdown body** | Headings / lists / **code highlighting (shiki light-dark themes, auto fallback for unlabeled blocks)** / tables / blockquotes / images; **LaTeX math via KaTeX (`$$...$$` block, `$...$` inline, single-line `$$...$$` normalized)**; professional typography; inline code rendered clean |
 | 🔍 **Image lightbox** | Click body images to zoom (click overlay / ✕ / Esc to close) |
 | 📋 **Code copy** | One-click copy button on code blocks |
@@ -117,8 +117,11 @@ my-blog/
 │   │   └── messages.ts             # private messages (rate limited + zod)
 │   ├── layout.tsx                  # global layout (fonts / metadata / theme)
 │   ├── globals.css                 # global styles + Tailwind v4 @theme design system
-│   ├── page.tsx                    # homepage (hero + post list)
+│   ├── page.tsx                    # homepage ISR entry (HomeContent)
+│   ├── HomeContent.tsx             # Option B homepage (search + featured + topics + compact list)
 │   ├── components/
+│   │   ├── HomeSearch.tsx          # homepage search and keyboard shortcuts (client)
+│   │   ├── PostListItem.tsx        # compact homepage post row
 │   │   ├── SiteHeader.tsx          # top nav (glass)
 │   │   ├── SiteFooter.tsx          # footer (about / social / copyright)
 │   │   ├── Markdown.tsx            # Markdown → HTML (RSC, shiki dual-theme highlight)
@@ -438,7 +441,7 @@ The current version is an MVP with the following remaining items (see the optimi
 2. ~~**Content**: plain text only, no Markdown / rich text / code highlighting~~ ✅ **Resolved (Phase 1)**: Markdown rendering + TipTap editor + drafts/editing + image upload
 3. ~~**Features**: no tags, search, pagination, view counts, RSS~~ ✅ **Resolved (Phase 3)**: tags + search + pagination + views + RSS + archives + about + comment management
 4. ~~**Engineering**: no automated tests, CI, error monitoring, backup strategy~~ ✅ **Resolved (Phase 4)**: Vitest (77 cases) + Playwright E2E (9 cases) + GitHub Actions CI + Sentry + Vercel Analytics + backup & restore drill (see `BACKUP.md`)
-5. **Visual style**: the owner was dissatisfied with the frontend ("too amateur"); code block dual themes, image lightbox, reading progress, and TOC are shipped; the **visual direction is finalized as "teal glassmorphism"** (referencing lvyovo-wiki.tech), with P0 shipped: brand `#35bfab` + cyan `#1fc9e7` design system, `.glass` cards, homepage card refactor; projects split into list + detail
+5. **Visual style**: the owner was dissatisfied with the frontend ("too amateur"); code block dual themes, image lightbox, reading progress, and TOC are shipped; the **visual direction is finalized as "teal glassmorphism"** (referencing lvyovo-wiki.tech), with the teal/cyan design system, `.glass` surfaces and adaptive themes; on 2026-12-07 the homepage adopted Option B (search + featured post + topics + compact list); projects are split into list + detail
 6. **Image delivery**: Vercel Image Optimization is disabled (Hobby 5K/month quota exhausted); images are served at stored size from Supabase without responsive `srcset`. Size control relies on upload-time compression.
 7. **Dynamic routes**: `/tags/[slug]` (query-string pagination) and `/search` are still rendered per request; only homepage, posts, and projects are ISR.
 8. **Mainland network**: some campus/ISP networks block specific Vercel anycast IPs; the domain may need an A record pointing to a reachable Vercel anycast (see the desktop network guide).

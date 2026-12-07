@@ -27,10 +27,12 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **页面默认用 ISR**（`export const revalidate = 86400`）；只有必须读取 cookie / 实时请求数据时才用 `force-dynamic`。不要为了“数据最新”滥用 `force-dynamic`，也不要缩短到 60 秒：爬虫会把每次过期访问都变成一次完整重渲染，直接烧 Fluid CPU 与 ISR 写入额度。内容变更应靠 `revalidatePath` / `updateTag` 主动失效
 - **分页优先用路径参数**（`/page/N`）；不要让根路由 `/` 读取 `searchParams`，否则首页会失去静态化与预取，点击导航比别的页面慢
 - **外部字体 CSS 不得阻塞渲染**：等页面 `load` 后再异步注入（`media="print"` → `onload` 切 `all`），不要把 Google Fonts 的 `<link rel="stylesheet">` 直接放 `<head>`
-- **列表卡片固定内容槽位**：封面统一 2:1，标题预留 2 行、摘要预留 1 行，标签最多 3 个且单行（元信息行不换行），网格用 `auto-rows-fr`；避免字体切换或内容长度导致卡片高度跳动
+- **首页 B 方案**：`app/HomeContent.tsx` 使用全站搜索、站点统计、首篇精选、热门主题与紧凑文章列表；搜索仅提交时跳转，支持 `/` 与 Ctrl/Cmd+K 聚焦，不做输入即请求。标签默认显示 6 个，其余折叠；首页与 `/page/N` 继续保持 86400 秒 ISR。
+- **列表卡片固定内容槽位**：标签页卡片封面统一 2:1，标题预留 2 行、摘要预留 1 行，标签最多 3 个且单行（元信息行不换行），网格用 `auto-rows-fr`；首页紧凑列表用 `grid-cols-1 min-w-0` 与文本截断避免长摘要撑宽页面。避免字体切换或内容长度导致高度跳动
+- **文章目录响应式**：`Toc.tsx` 桌面默认展开、移动端默认折叠，尊重 `prefers-reduced-motion`；Markdown 表格在自身容器横向滚动，不能撑破整页
 - **后台数据用 Drizzle 一次查询**：不要为文章/评论/留言/私信分别走多次 Supabase REST；鉴权与数据查询并行；`profiles.is_admin` 缓存 30 秒
 - **正文图片必须懒加载**：Markdown 图片统一补 `loading="lazy"` + `decoding="async"`
-- **重服务端渲染必须缓存**：Markdown + Shiki 的 HTML 用 `unstable_cache` 按正文内容缓存（tag `posts`），文章/评论查询各加 60s 缓存（tag `posts` / `comments`）
+- **重服务端渲染必须缓存**：Markdown + Shiki 的 HTML 用 `unstable_cache` 按正文内容缓存（tag `posts`），文章/评论查询各加 86400s 缓存（tag `posts` / `comments`）
 - **IP 不落明文**：统一 `sha256(IP | salt)`（`lib/server/ip.ts`），用于限流、浏览量、访客统计
 - **限流**：`rate_limit_events` 表 + `lib/server/rate-limit.ts`；不要用进程内 Map（Vercel 多实例失效）。评论 / 留言 / 游客回复 / 私信 / 附件下载都必须走 `checkRateLimit(bucket, hashIp(...), max, windowSeconds)`，不要再用 anon 客户端 `select count(*)`（anon 对 `comments.ip` 已无 SELECT 权限，会静默失效）
 - **浏览量**：`record_post_view` RPC + `post_views` 表，同一访客每天每篇只计一次
@@ -120,6 +122,7 @@ node scripts/optimize-storage-images.mjs --apply   # 备份原图后覆盖压缩
   - `文档总索引.md`：全部文档导航与推荐阅读路径（先看这篇）
   - `整体技术栈与架构.md`：全景图、技术栈、四条核心链路、选型取舍
   - `项目优化方案.md`：每批改动的实施记录
+  - `前端视觉与交互优化方案.html`：首页 A/B/C 可交互原型（本次已落地 B）
   - `开发经验与踩坑合集.md`：可复用经验
   - `AI问答RAG实战详解.md`：架构、指标、面试追问
   - `面试准备与项目总结.md`：项目亮点与问答

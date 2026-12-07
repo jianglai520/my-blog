@@ -402,6 +402,7 @@ body::before {
 
 /* ---- 代码块（rehype-pretty-code 输出，保留 shiki 主题背景色）---- */
 .markdown-body pre {
+  max-width: 100%;
   border: 1px solid var(--color-ink-700);
   border-radius: 0.75rem;
   padding: 1.1rem 1.25rem;
@@ -446,6 +447,9 @@ body::before {
 
 /* 表格（GFM）：表头青绿渐变底 + 斑马纹 */
 .markdown-body table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
   width: 100%;
   border-collapse: collapse;
   margin: 1.4rem 0;
@@ -602,6 +606,11 @@ body::after {
     radial-gradient(30rem 20rem at 0% 100%, rgba(31, 201, 231, 0.05), transparent 55%);
 }
 
+.home-search {
+  background-color: #07110f;
+  color: #fff;
+}
+
 /* ================= 浅色模式（data-theme="light"） =================
    青绿毛玻璃风的“暖灰纸感底 + 白玻璃卡片”主要在这里体现 */
 
@@ -613,8 +622,8 @@ body::after {
   --color-ink-700: #e2e4e4;  /* 边框 */
   --color-ink-600: #d2d6d6;  /* 强边框 */
   --color-fg: #334f52;       /* 主文字：深蓝绿（参考站同款） */
-  --color-fg-muted: #7b888e; /* 次级文字（参考站同款） */
-  --color-fg-faint: #a3aeb1;
+  --color-fg-muted: #586a6e;
+  --color-fg-faint: #5b6d71;
   --shadow-glow: 0 0 24px 0 rgba(53, 191, 171, 0.12);
   --shadow-glow-lg: 0 0 48px 0 rgba(31, 201, 231, 0.18);
 }
