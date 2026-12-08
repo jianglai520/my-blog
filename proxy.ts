@@ -30,6 +30,17 @@ export async function proxy(request: NextRequest) {
     }
   }
 
+  // 旧标签分页 /tags/x?page=N → /tags/x/page/N：标签页转为路径分页后才能静态化
+  if (pathname.startsWith("/tags/") && searchParams.has("page")) {
+    const page = Number(searchParams.get("page"));
+    if (Number.isInteger(page) && page > 1) {
+      const url = request.nextUrl.clone();
+      url.pathname = `${pathname}/page/${page}`;
+      url.search = "";
+      return NextResponse.redirect(url, 308);
+    }
+  }
+
   // 只有 /admin 需要 Supabase 会话刷新。
   // 用 next({ request }) 而非裸 next()，确保上面的删头真正转发给下游。
   if (!pathname.startsWith("/admin")) {
