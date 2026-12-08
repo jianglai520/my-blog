@@ -238,6 +238,7 @@ node scripts/optimize-storage-images.mjs --apply   # backup originals, then over
 | `EMBEDDING_API_KEY` | **Server-only** embedding key (RAG, BGE-M3, **no `NEXT_PUBLIC_` prefix**) | SiliconFlow → API Keys |
 | `VISIT_HASH_SALT` | Salt for visitor UV hashing (falls back to a built-in value if unset) | A high-entropy random string |
 | `IP_HASH_SALT` | Salt for rate-limit / view IP hashing (falls back to `VISIT_HASH_SALT`, then a built-in value) | A high-entropy random string |
+| `INTERNAL_HEADER_SECRET` | HMAC secret for signed internal identity headers (`>=32` chars). **Server-only**; without it admin auth falls back to `getUser()` | A high-entropy random string |
 | `GITHUB_TOKEN` | Read-only token for `/logs` changelog (optional) | GitHub → Settings → Developer settings → Fine-grained token |
 | `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` | Server / client Sentry DSN (optional) | Sentry project settings |
 
@@ -380,12 +381,12 @@ Browser form ──▶ Server Action (zod validation → server session auth →
 
 | Defense | Purpose |
 |---------|---------|
-| `proxy.ts` route guard | Verifies the session with `auth.getClaims()` (local ES256/JWKS verification, falls back to `getUser()`), redirects unauthenticated `/admin` visits, and forwards the verified identity via internal headers so the page does not call Auth twice |
+| `proxy.ts` route guard | Runs **only on `/admin`**: verifies the session with `auth.getClaims()` (local ES256/JWKS verification, falls back to `getUser()`), redirects unauthenticated visits to `/login`, and forwards a **signed** identity header so the page does not call Auth twice |
 | Server Action auth | `requireAdmin()`: only `profiles.is_admin = true` can publish/delete |
 | RLS policies | Even with the public anon key, non-owners cannot modify `posts`; comments can be created anonymously but only the owner can delete |
 | zod validation | All form input validated server-side (required title/content, slug format, comment length); external link fields such as cover/avatar are restricted to `http(s)://`, rejecting `javascript:` / `data:` |
 | Rate limiting | DB-backed per-IP-hash counters (`rate_limit_events`) for AI 3/min, comments/guestbook/replies/messages 3/min, downloads 30/min; IP is stored as SHA-256 only. All interactions share `lib/server/rate-limit.ts` — never count rows with the anon client |
-| Internal identity headers | `proxy.ts` runs on **every** route (static assets excluded) and deletes client-supplied `x-admin-id` / `x-admin-email` before anything else, so they can only be set by the proxy itself |
+| Internal identity headers | `proxy.ts` runs only on `/admin` and deletes client-supplied `x-admin-id` / `x-admin-email` first. It then forwards the verified identity with an **HMAC-signed** header (`INTERNAL_HEADER_SECRET`); `requireAdmin()` only trusts a valid signature + fresh timestamp, otherwise falls back to `getUser()`. Forged headers on public routes are therefore useless |
 | Download proxy | `/api/download` compares the parsed `hostname` against the project's own Supabase host and requires the `/storage/v1/object/public/post-images/` prefix; 30 req/min per IP; rejects files over 20MB with 413 (SSRF-safe, no open proxy) |
 | Security headers | `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy`, plus `Content-Security-Policy-Report-Only` (observing violations; not enforced yet) |
 | Storage hardening | Bucket-level MIME whitelist + 20MB file limit on `post-images` (direct browser uploads) |

@@ -238,6 +238,7 @@ node scripts/optimize-storage-images.mjs --apply   # 备份原图后覆盖压缩
 | `EMBEDDING_API_KEY` | **服务端专用**向量化密钥（RAG 检索用，BGE-M3，**不带 NEXT_PUBLIC_ 前缀**） | 硅基流动 → API Keys |
 | `VISIT_HASH_SALT` | 访客 UV 哈希盐（未配置时使用内置默认值） | 高熵随机字符串 |
 | `IP_HASH_SALT` | 限流 / 浏览量 IP 哈希盐（未配置时回退 `VISIT_HASH_SALT`，再回退内置值） | 高熵随机字符串 |
+| `INTERNAL_HEADER_SECRET` | 内部身份头 HMAC 签名密钥（`>=32` 字符，**仅服务端**）；未配置时后台鉴权回退 `getUser()` | 高熵随机字符串 |
 | `GITHUB_TOKEN` | `/logs` 更新日志读取 commit 用（可选） | GitHub → Settings → Developer settings → Fine-grained token |
 | `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` | 服务端 / 客户端 Sentry DSN（可选） | Sentry 项目设置 |
 
@@ -379,12 +380,12 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOi...
 
 | 防线 | 作用 |
 |------|------|
-| `proxy.ts` 路由守卫 | 用 `auth.getClaims()` 本地验签（ES256 + JWKS，失败回退 `getUser()`），未登录访问 `/admin` 重定向 `/login`；验证后的身份通过内部请求头传给页面，页面不再重复调用 Auth |
+| `proxy.ts` 路由守卫 | **只匹配 `/admin`**：用 `auth.getClaims()` 本地验签（ES256 + JWKS，失败回退 `getUser()`），未登录访问 `/admin` 重定向 `/login`；验证后的身份用 **HMAC 签名头**传给页面，页面不再重复调用 Auth |
 | Server Actions 鉴权 | `requireAdmin()`：仅 `profiles.is_admin = true` 的博主可发文/删文 |
 | RLS 策略 | 即使拿到公开 anon key 直连数据库，非博主也无法增删改 `posts`；评论匿名可发但仅博主可删 |
 | zod 校验 | 所有表单输入在服务端校验（标题/内容必填、slug 格式、评论限长）；封面/头像等外链字段额外限制为 `http(s)://`，拒绝 `javascript:` / `data:` |
 | 限流 | 数据库按 IP 哈希计数（`rate_limit_events`）：AI 3 次/分，评论/留言/游客回复/私信 3 次/分，附件下载 30 次/分；IP 只存 SHA-256。四类互动统一走 `lib/server/rate-limit.ts`，不要再用 anon 客户端 count 行数 |
-| 内部身份头 | `proxy.ts` 匹配**全站**（仅排除静态资源），在函数最前面删除客户端伪造的 `x-admin-id` / `x-admin-email`，这两个头只能由 proxy 自己写入 |
+| 内部身份头 | `proxy.ts` **只匹配 `/admin`**，先删除客户端伪造的 `x-admin-id` / `x-admin-email`，再用 `INTERNAL_HEADER_SECRET` 对身份做 **HMAC 签名**；`requireAdmin()` 只信任「签名正确 + 时间戳在 60 秒内」的头，否则回退 `getUser()`。公开路由上的伪造头无效 |
 | 下载代理 | `/api/download` 解析 URL 后与本站 Supabase hostname **精确比对**，并要求路径以 `/storage/v1/object/public/post-images/` 开头；按 IP 限流 30 次/分，超过 20MB 直接 413（防 SSRF / 防当免费代理） |
 | 安全响应头 | `X-Content-Type-Options`、`Referrer-Policy`、`X-Frame-Options: DENY`、`Permissions-Policy`，以及 `Content-Security-Policy-Report-Only`（观察期，只上报不拦截） |
 | Storage 加固 | `post-images` 桶配置 MIME 白名单 + 20MB 单文件上限（浏览器直传场景） |
