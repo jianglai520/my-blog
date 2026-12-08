@@ -25,7 +25,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **列表/搜索不要查整篇正文**：只 select 必要列；无摘要时的兜底用 `left(content, 500)`；阅读时长读 `posts.reading_minutes`、字数读 `posts.word_count`（发布/编辑时写入，历史数据用 `scripts/backfill-reading-time.mjs` 回填）
 - **后台列表只传文章元数据**：编辑时通过 `getPostContent` Server Action 按需取正文；后台 Tab 用客户端状态即时切换，文章/评论/留言/私信首次并行加载，切换不再走服务端导航
 - **页面默认用 ISR**（`export const revalidate = 86400`）；只有必须读取 cookie / 实时请求数据时才用 `force-dynamic`。不要为了“数据最新”滥用 `force-dynamic`，也不要缩短到 60 秒：爬虫会把每次过期访问都变成一次完整重渲染，直接烧 Fluid CPU 与 ISR 写入额度。内容变更应靠 `revalidatePath` / `updateTag` 主动失效
-- **分页优先用路径参数**（`/page/N`）；不要让根路由 `/` 读取 `searchParams`，否则首页会失去静态化与预取，点击导航比别的页面慢
+- **分页优先用路径参数**（`/page/N`、`/tags/[slug]/page/N`）；不要让页面读取 `searchParams`，否则会失去静态化与预取，爬虫访问会直接消耗函数 CPU
 - **外部字体 CSS 不得阻塞渲染**：等页面 `load` 后再异步注入（`media="print"` → `onload` 切 `all`），不要把 Google Fonts 的 `<link rel="stylesheet">` 直接放 `<head>`
 - **首页 B 方案**：`app/HomeContent.tsx` 使用全站搜索、站点统计、首篇精选、热门主题与紧凑文章列表；搜索仅提交时跳转，支持 `/` 与 Ctrl/Cmd+K 聚焦，不做输入即请求。标签默认显示 6 个，其余折叠；首页与 `/page/N` 继续保持 86400 秒 ISR。
 - **列表卡片固定内容槽位**：标签页卡片封面统一 2:1，标题预留 2 行、摘要预留 1 行，标签最多 3 个且单行（元信息行不换行），网格用 `auto-rows-fr`；首页紧凑列表用 `grid-cols-1 min-w-0` 与文本截断避免长摘要撑宽页面，封面缩略图移动端 80px、桌面 112px，不隐藏。避免字体切换或内容长度导致高度跳动

@@ -444,6 +444,6 @@ git push origin main
 4. ~~**工程化**：无自动化测试、CI 流水线、错误监控、数据备份策略~~ ✅ **已解决（Phase 4）**：Vitest 单元测试（77 用例）+ Playwright E2E（9 用例）+ GitHub Actions CI + Sentry 错误监控 + Vercel Analytics + 备份与恢复演练（见 `BACKUP.md`；Sentry DSN 配置后生效）
 5. **视觉风格**：博主对当前前端观感不满意（认为"太小儿科"）；已落地代码块双主题、图片 lightbox、阅读进度条、TOC 等体验深化；**视觉方向已定案为「青绿毛玻璃风」**（参考 lvyovo-wiki.tech），P0 已实施品牌色与青色设计系统、`.glass` 毛玻璃和深浅色适配；2026-12-07 首页进一步落地 B 方案（搜索 + 精选 + 主题 + 紧凑列表）；项目展示页已拆列表 + 详情
 6. **图片链路**：已关闭 Vercel 图片优化（Hobby 每月 5K 额度用满），图片按存储原尺寸从 Supabase 直出，没有响应式 `srcset`；体积控制依赖上传时压缩
-7. **动态路由**：`/tags/[slug]`（query 分页）与 `/search` 仍是每次请求服务端渲染；只有首页、文章页、项目详情是 ISR
+7. **动态路由**：`/search` 仍是每次请求服务端渲染；`/tags/[slug]` 与 `/tags/[slug]/page/[n]` 已改为路径分页并在构建期预渲染（ISR 1 天），爬虫访问命中 CDN 而不是函数
 8. **大陆网络**：部分校园网/运营商会拦截特定的 Vercel anycast IP，可能需要把 A 记录指向可达的 Vercel anycast（见桌面 `服务器网络与备案指南.md`）
 9. **CSP 尚未强制**：当前是 `Content-Security-Policy-Report-Only`，只观察不拦截。需要在浏览器控制台 / 真实流量里确认没有遗漏（Vercel Analytics、Supabase Realtime、KaTeX 字体等）后，再把响应头的 key 改成强制的 `Content-Security-Policy`
