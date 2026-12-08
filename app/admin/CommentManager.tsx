@@ -10,7 +10,8 @@ import {
 } from "@/app/actions/comments";
 import { formatDateTime, postHref } from "@/lib/format";
 import type { Comment } from "@/lib/posts";
-import type { AdminPost } from "./shared";
+import type { AdminComment, AdminPost } from "./shared";
+import VisitorReplyList from "./VisitorReplyList";
 
 const initialReplyState: CommentReplyState = { message: "", success: false };
 
@@ -130,7 +131,7 @@ export default function CommentManager({
   comments,
   posts,
 }: {
-  comments: Comment[];
+  comments: AdminComment[];
   posts: AdminPost[];
 }) {
   const router = useRouter();
@@ -246,6 +247,7 @@ export default function CommentManager({
                   </div>
                   <p className="text-fg-muted">{comment.content}</p>
                   <CommentReplyForm comment={comment} />
+                  <VisitorReplyList replies={comment.replies} />
                 </div>
 
                 <div className="flex flex-shrink-0 items-center gap-2">

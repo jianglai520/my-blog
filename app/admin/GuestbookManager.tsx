@@ -10,6 +10,8 @@ import {
 } from "@/app/actions/guestbook";
 import { formatDateTime } from "@/lib/format";
 import type { GuestbookMessage } from "@/db/schema";
+import type { AdminGuestbookMessage } from "./shared";
+import VisitorReplyList from "./VisitorReplyList";
 
 const initialState: GuestbookReplyState = { message: "", success: false };
 const formInitialState: GuestbookFormState = { message: "", success: false };
@@ -183,7 +185,7 @@ function ReplyForm({ message }: { message: GuestbookMessage }) {
 export default function GuestbookManager({
   messages,
 }: {
-  messages: GuestbookMessage[];
+  messages: AdminGuestbookMessage[];
 }) {
   return (
     <div className="space-y-4">
@@ -211,6 +213,8 @@ export default function GuestbookManager({
             <p className="whitespace-pre-wrap text-fg-muted">{message.content}</p>
 
             <ReplyForm message={message} />
+
+          <VisitorReplyList replies={message.replies} />
 
             <div className="mt-3 border-t border-ink-700/40 pt-2.5">
               <form

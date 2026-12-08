@@ -1,4 +1,5 @@
 import type { Post } from "@/lib/posts";
+import type { Comment, GuestbookMessage, Reply } from "@/db/schema";
 
 /** 后台共用输入框样式 */
 export const inputCls =
@@ -6,3 +7,7 @@ export const inputCls =
 
 /** 后台文章类型（带标签嵌套） */
 export type AdminPost = Post & { post_tags?: { tag: { name: string } }[] };
+
+/** 后台评论 / 留言：附带游客回复，供管理端展示与删除 */
+export type AdminComment = Comment & { replies: Reply[] };
+export type AdminGuestbookMessage = GuestbookMessage & { replies: Reply[] };

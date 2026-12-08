@@ -1,11 +1,13 @@
 import "server-only";
-import { desc, sql } from "drizzle-orm";
+import { asc, desc, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   comments,
   guestbookMessages,
   messages,
+  replies as repliesTable,
   type Comment,
+  type Reply,
 } from "@/db/schema";
 
 /**
@@ -95,13 +97,13 @@ export async function getAdminPostsAndCounts(): Promise<{
   };
 }
 
-/** 评论 / 留言 / 私信只在进入评论 Tab 时加载 */
+/** 评论 / 留言 / 私信只在进入评论 Tab 时加载；评论与留言附带游客回复 */
 export async function getAdminInbox(): Promise<{
-  comments: Comment[];
-  guestbook: (typeof guestbookMessages.$inferSelect)[];
+  comments: (Comment & { replies: Reply[] })[];
+  guestbook: ((typeof guestbookMessages.$inferSelect) & { replies: Reply[] })[];
   messages: (typeof messages.$inferSelect)[];
 }> {
-  const [commentRows, guestbookRows, messageRows] = await Promise.all([
+  const [commentRows, guestbookRows, messageRows, replyRows] = await Promise.all([
     db.select().from(comments).orderBy(desc(comments.created_at)).limit(200),
     db
       .select()
@@ -109,11 +111,30 @@ export async function getAdminInbox(): Promise<{
       .orderBy(desc(guestbookMessages.created_at))
       .limit(200),
     db.select().from(messages).orderBy(desc(messages.created_at)).limit(100),
+    // 游客回复量远小于评论/留言本身，一次取回后在内存分组
+    db
+      .select()
+      .from(repliesTable)
+      .where(inArray(repliesTable.target_type, ["comment", "guestbook"]))
+      .orderBy(asc(repliesTable.created_at))
+      .limit(2000),
   ]);
 
+  const byTarget = new Map<string, Reply[]>();
+  for (const reply of replyRows) {
+    const key = `${reply.target_type}:${reply.target_id}`;
+    byTarget.set(key, [...(byTarget.get(key) ?? []), reply]);
+  }
+
   return {
-    comments: commentRows,
-    guestbook: guestbookRows,
+    comments: commentRows.map((comment) => ({
+      ...comment,
+      replies: byTarget.get(`comment:${comment.id}`) ?? [],
+    })),
+    guestbook: guestbookRows.map((message) => ({
+      ...message,
+      replies: byTarget.get(`guestbook:${message.id}`) ?? [],
+    })),
     messages: messageRows,
   };
 }

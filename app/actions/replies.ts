@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { revalidatePath, updateTag } from "next/cache";
-import { getServerSupabase } from "@/lib/server/supabase";
+import { getServerSupabase, requireAdmin } from "@/lib/server/supabase";
 import { getClientIp, hashIp } from "@/lib/server/ip";
 import { checkRateLimit } from "@/lib/server/rate-limit";
 import { replySchema } from "@/lib/validations/replies";
@@ -82,4 +82,68 @@ export async function createReply(
   }
 
   return { message: "✅ 回复成功", success: true };
+}
+
+/**
+ * 博主删除游客回复（后台管理）。
+ * 先读取 target 以便主动失效对应页面；非博主静默拒绝。
+ */
+export async function deleteVisitorReply(formData: FormData): Promise<void> {
+  const replyId = Number(formData.get("replyId"));
+  if (!Number.isFinite(replyId) || replyId <= 0) return;
+
+  try {
+    await requireAdmin();
+  } catch {
+    return;
+  }
+
+  const supabase = await getServerSupabase();
+
+  const { data: reply, error: readError } = await supabase
+    .from("replies")
+    .select("target_type, target_id")
+    .eq("id", replyId)
+    .maybeSingle();
+
+  if (readError || !reply) {
+    if (readError) logger.error("读取待删除回复失败:", readError.message);
+    return;
+  }
+
+  const { error } = await supabase.from("replies").delete().eq("id", replyId);
+  if (error) {
+    logger.error("删除游客回复失败:", error.message);
+    return;
+  }
+
+  if (reply.target_type === "guestbook") {
+    revalidatePath("/guestbook");
+  } else if (reply.target_type === "comment") {
+    revalidatePath("/");
+    updateTag("comments");
+
+    // 主动失效对应文章页，避免删除后页面仍显示旧回复
+    const { data: comment } = await supabase
+      .from("comments")
+      .select("post_id")
+      .eq("id", reply.target_id)
+      .maybeSingle();
+
+    if (comment?.post_id) {
+      const { data: post } = await supabase
+        .from("posts")
+        .select("slug, id")
+        .eq("id", comment.post_id)
+        .maybeSingle();
+
+      if (post) {
+        const identifier =
+          post.slug && !/^\d+$/.test(post.slug) ? post.slug : String(post.id);
+        revalidatePath(`/posts/${identifier}`);
+      }
+    }
+  }
+
+  revalidatePath("/admin");
 }

@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/server/supabase";
 import { getSiteSettings } from "@/lib/site";
 import { getStorageUsage } from "@/lib/storage";
 import { getAdminInbox, getAdminPostsAndCounts } from "@/lib/admin-data";
-import type { Post, Comment } from "@/lib/posts";
+import type { Post } from "@/lib/posts";
 
 // 后台始终读最新数据，不做静态缓存
 export const dynamic = "force-dynamic";
@@ -58,7 +58,7 @@ export default async function AdminPage({
     <AdminClient
       userEmail={admin.email}
       posts={adminPosts}
-      comments={(data.inbox?.comments ?? []) as Comment[]}
+      comments={data.inbox?.comments ?? []}
       guestbookMessages={data.inbox?.guestbook ?? []}
       messages={data.inbox?.messages ?? []}
       siteSettings={data.siteSettings}

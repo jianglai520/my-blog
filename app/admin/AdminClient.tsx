@@ -41,10 +41,9 @@ const SkillManager = dynamic(() => import("./SkillManager"), {
   ssr: false,
   loading: () => <LazyPlaceholder label="正在加载技能管理…" />,
 });
-import type { AdminPost } from "./shared";
+import type { AdminComment, AdminGuestbookMessage, AdminPost } from "./shared";
 import type { SiteSettings } from "@/lib/site";
-import type { Comment } from "@/lib/posts";
-import type { GuestbookMessage, Message } from "@/db/schema";
+import type { Message } from "@/db/schema";
 import { formatBytes } from "@/lib/format";
 
 export type AdminTab = "posts" | "comments" | "projects" | "skills" | "settings";
@@ -81,8 +80,8 @@ export default function AdminClient({
 }: {
   userEmail: string;
   posts: AdminPost[];
-  comments: Comment[];
-  guestbookMessages: GuestbookMessage[];
+  comments: AdminComment[];
+  guestbookMessages: AdminGuestbookMessage[];
   messages: Message[];
   siteSettings: SiteSettings;
   storageUsage: { files: number; bytes: number };
