@@ -1,79 +1,53 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getPublicEnv } from "@/lib/env";
+import {
+  INTERNAL_EMAIL_HEADER,
+  INTERNAL_ID_HEADER,
+  INTERNAL_SIG_HEADER,
+  INTERNAL_TS_HEADER,
+  signIdentity,
+} from "@/lib/server/internal-auth";
 
 /**
  * 路由守卫（Next.js 16：middleware 已更名为 proxy）。
  *
- * - 全站：剥离客户端伪造的 `x-admin-id` / `x-admin-email`（只有本 proxy 能写入）
- * - /admin/*：刷新 session cookie，未登录访问后台重定向到登录页
- * - 其他路径：剥头后直接放行，不额外请求 Supabase
+ * matcher 只覆盖 `/admin`：
+ * - 其他路由不再运行 middleware，省掉每天数千次函数调用（Fluid CPU 的主要隐藏成本）
+ * - 安全前提：`requireAdmin()` 只信任 HMAC 签名过的身份头；明文头在非 /admin 路径无效
+ * - 未配置 INTERNAL_HEADER_SECRET 时不写身份头，requireAdmin 回退到 getUser()
  *
- * 注意：matcher 必须覆盖全站。只匹配 /admin 时，其他路径会绕过下面的删头逻辑，
- * 客户端可以直接伪造身份头命中 `requireAdmin()` 的快速路径。
+ * 注意：旧分页链接 `/?page=N`、`/tags/x?page=N` 的 308 重定向已移除。
+ * 这两类链接早已被路径分页取代，保留它们会让 middleware 重新覆盖全站。
  */
 export async function proxy(request: NextRequest) {
-  const { pathname, searchParams } = request.nextUrl;
-
-  // 清掉客户端可能伪造的内部请求头：任何提前 return 之前都必须先执行
-  request.headers.delete("x-admin-id");
-  request.headers.delete("x-admin-email");
-
-  // 旧分页链接 /?page=N → /page/N：让首页 `/` 保持静态 ISR
-  if (pathname === "/" && searchParams.has("page")) {
-    const page = Number(searchParams.get("page"));
-    if (Number.isInteger(page) && page > 1) {
-      const url = request.nextUrl.clone();
-      url.pathname = `/page/${page}`;
-      url.search = "";
-      return NextResponse.redirect(url, 308);
-    }
-  }
-
-  // 旧标签分页 /tags/x?page=N → /tags/x/page/N：标签页转为路径分页后才能静态化
-  if (pathname.startsWith("/tags/") && searchParams.has("page")) {
-    const page = Number(searchParams.get("page"));
-    if (Number.isInteger(page) && page > 1) {
-      const url = request.nextUrl.clone();
-      url.pathname = `${pathname}/page/${page}`;
-      url.search = "";
-      return NextResponse.redirect(url, 308);
-    }
-  }
-
-  // 只有 /admin 需要 Supabase 会话刷新。
-  // 用 next({ request }) 而非裸 next()，确保上面的删头真正转发给下游。
-  if (!pathname.startsWith("/admin")) {
-    return NextResponse.next({ request });
-  }
+  // 清掉客户端伪造的内部身份头（包括签名头），必须在任何 return 之前执行
+  request.headers.delete(INTERNAL_ID_HEADER);
+  request.headers.delete(INTERNAL_EMAIL_HEADER);
+  request.headers.delete(INTERNAL_SIG_HEADER);
+  request.headers.delete(INTERNAL_TS_HEADER);
 
   let supabaseResponse = NextResponse.next({ request });
 
+  // 按需加载 Supabase SDK：降低 middleware 冷启动成本
+  const { createServerClient } = await import("@supabase/ssr");
   const { supabaseUrl, supabaseAnonKey } = getPublicEnv();
 
-  const supabase = createServerClient(
-    supabaseUrl,
-    supabaseAnonKey,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          supabaseResponse = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options)
-          );
-        },
+  const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
       },
-    }
-  );
+      setAll(cookiesToSet) {
+        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+        supabaseResponse = NextResponse.next({ request });
+        cookiesToSet.forEach(({ name, value, options }) =>
+          supabaseResponse.cookies.set(name, value, options),
+        );
+      },
+    },
+  });
 
-  // 验证会话：
-  // - 项目使用 ES256 非对称签名，getClaims() 用 JWKS 本地验签（首次拉取后缓存），
-  //   避免每个后台请求都跨区域调用 Supabase Auth。
-  // - 验签失败 / 无会话 / 仍为 HS256 时，回退 getUser()（由 Auth 服务校验）。
+  // 验证会话：getClaims() 用 JWKS 本地验签，失败回退 getUser()
   let authUser: { id: string; email: string } | null = null;
 
   try {
@@ -96,27 +70,30 @@ export async function proxy(request: NextRequest) {
     if (user) authUser = { id: user.id, email: user.email ?? "" };
   }
 
-  // 把已验证的身份通过内部请求头传给页面 / Server Action，
-  // 避免 requireAdmin() 再调一次 auth.getUser()（每次都是跨区域 HTTPS 往返）。
+  // 只写「签名过的」身份头；没有 secret 时不写，requireAdmin 走 getUser()
   if (authUser) {
-    request.headers.set("x-admin-id", authUser.id);
-    request.headers.set("x-admin-email", authUser.email);
+    const signed = await signIdentity(authUser.id, authUser.email);
+    if (signed) {
+      request.headers.set(INTERNAL_ID_HEADER, authUser.id);
+      request.headers.set(INTERNAL_EMAIL_HEADER, authUser.email);
+      request.headers.set(INTERNAL_SIG_HEADER, signed.sig);
+      request.headers.set(INTERNAL_TS_HEADER, signed.ts);
+    }
   }
 
-  // Server Action 的 POST 也命中 /admin，若被重定向会导致客户端报
-  // "An unexpected response was received from the server"。
-  // 这类请求放行，由 action 内的 requireAdmin() 鉴权并返回友好错误。
+  // Server Action 的 POST 也命中 /admin；放行由 action 内的 requireAdmin() 鉴权，
+  // 若直接重定向会导致客户端报 "An unexpected response was received from the server"。
   const isServerAction =
     request.method === "POST" && request.headers.has("next-action");
 
-  if (!authUser && !isServerAction && request.nextUrl.pathname.startsWith("/admin")) {
+  if (!authUser && !isServerAction) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("next", request.nextUrl.pathname);
     return NextResponse.redirect(url);
   }
 
-  // 重建响应：确保 getUser 之后写入的请求头一定被转发
+  // 重建响应：确保鉴权后写入的请求头一定被转发
   const response = NextResponse.next({ request });
   for (const cookie of supabaseResponse.cookies.getAll()) {
     response.cookies.set(cookie);
@@ -126,10 +103,9 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   /**
-   * 覆盖全站（排除静态资源），确保内部身份头在任何路由上都会被剥离。
-   * 非 /admin 路径只做删头，不发起 Supabase 请求，开销可忽略。
+   * 只匹配后台路由。
+   * 收窄的前提是内部身份头必须签名（见 lib/server/internal-auth.ts），
+   * 否则公开路径会被绕过删头逻辑，重新引入 x-admin-id 伪造漏洞。
    */
-  matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|og.png|robots.txt|sitemap.xml|feed.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)",
-  ],
+  matcher: ["/admin", "/admin/:path*"],
 };

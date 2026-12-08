@@ -7,6 +7,13 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { profiles } from "@/db/schema";
 import { logger } from "@/lib/logger";
+import {
+  INTERNAL_EMAIL_HEADER,
+  INTERNAL_ID_HEADER,
+  INTERNAL_SIG_HEADER,
+  INTERNAL_TS_HEADER,
+  verifyIdentity,
+} from "@/lib/server/internal-auth";
 
 /**
  * 服务端 Supabase 客户端（cookie session）。
@@ -81,22 +88,28 @@ const isAdminCached = unstable_cache(
  */
 export async function requireAdmin(): Promise<{ id: string; email: string }> {
   const requestHeaders = await headers();
-  const trustedId = requestHeaders.get("x-admin-id");
 
-  // 快速路径：proxy.ts 已完成会话校验（auth.getUser），并通过内部请求头传递身份。
-  // 客户端传入的同名头会在 proxy 中被删除，无法伪造；授权仍以 profiles.is_admin 为准。
-  if (trustedId) {
+  // 快速路径：只信任 proxy 用 HMAC 签名过的身份头。
+  // 未配置 INTERNAL_HEADER_SECRET、签名错误或时间戳过期都会落到下面的 getUser() 兜底。
+  const trusted = await verifyIdentity(
+    requestHeaders.get(INTERNAL_ID_HEADER),
+    requestHeaders.get(INTERNAL_EMAIL_HEADER),
+    requestHeaders.get(INTERNAL_SIG_HEADER),
+    requestHeaders.get(INTERNAL_TS_HEADER),
+  );
+
+  if (trusted) {
     let isAdmin = false;
     try {
-      isAdmin = await isAdminCached(trustedId);
+      isAdmin = await isAdminCached(trusted.id);
     } catch (error) {
       logger.error("读取管理员权限失败:", error);
     }
     if (!isAdmin) throw new UnauthorizedError("仅博主可执行此操作");
-    return { id: trustedId, email: requestHeaders.get("x-admin-email") ?? "" };
+    return trusted;
   }
 
-  // 兜底：没有经过 proxy 的调用路径，回到 Supabase Auth 校验
+  // 兜底：非 /admin 路径、未配置 secret 或签名无效时，回到 Supabase Auth 校验
   const user = await getCurrentUser();
   if (!user?.email) throw new UnauthorizedError("请先登录");
 
