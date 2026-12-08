@@ -9,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
         // 通用爬虫（含搜索引擎）
         userAgent: "*",
         allow: "/",
-        disallow: ["/admin", "/login", "/api/"],
+        disallow: ["/admin", "/login", "/api/", "/search"],
       },
       {
         // OpenAI 爬虫：允许抓取（全站公开内容）

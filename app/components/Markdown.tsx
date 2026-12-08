@@ -12,11 +12,14 @@ import { renderMarkdownHtml } from "@/lib/markdown";
  *
  * 管线变化时必须递增 key 前缀（当前 v4 = 图片 no-referrer 防盗链兼容），
  * 否则已缓存的旧 HTML 不会更新。
+ *
+ * 缓存永久有效：key 由正文内容决定，正文变化会生成新 key；tag "posts" 仍可主动失效。
+ * Shiki 是最贵的 CPU 环节，避免每次 ISR 过期后重新渲染。
  */
 const toHtml = unstable_cache(
   async (source: string) => renderMarkdownHtml(source),
   ["markdown-html-v4"],
-  { revalidate: 86400, tags: ["posts"] },
+  { revalidate: false, tags: ["posts"] },
 );
 
 export default async function Markdown({ source }: { source: string }) {
