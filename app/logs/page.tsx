@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CHANGELOG_REPO_URL, getSiteChangelog, type ChangeType } from "@/lib/changelog";
+import { CHANGELOG_REPO_URL, getSiteChangelog } from "@/lib/changelog";
+import LogMonthGroup from "./LogMonthGroup";
+import { dateParts } from "./meta";
 
 export const metadata: Metadata = {
   title: "更新日志",
@@ -8,33 +10,6 @@ export const metadata: Metadata = {
 };
 
 export const revalidate = 86400;
-
-/** 上海时区日期片段（与全站一致） */
-function dateParts(iso: string) {
-  const parts = new Intl.DateTimeFormat("zh-CN", {
-    timeZone: "Asia/Shanghai",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date(iso));
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-  return { year: get("year"), month: get("month"), day: get("day") };
-}
-
-const TYPE_META: Record<ChangeType, { label: string; cls: string }> = {
-  feat: { label: "新功能", cls: "border-brand-400/40 bg-brand-500/10 text-brand-300" },
-  fix: { label: "修复", cls: "border-amber-400/40 bg-amber-500/10 text-amber-300" },
-  docs: { label: "文档", cls: "border-sky-400/40 bg-sky-500/10 text-sky-300" },
-  refactor: { label: "重构", cls: "border-violet-400/40 bg-violet-500/10 text-violet-300" },
-  perf: { label: "性能", cls: "border-emerald-400/40 bg-emerald-500/10 text-emerald-300" },
-  test: { label: "测试", cls: "border-ink-600 bg-ink-800/60 text-fg-muted" },
-  chore: { label: "维护", cls: "border-ink-600 bg-ink-800/60 text-fg-muted" },
-  style: { label: "样式", cls: "border-ink-600 bg-ink-800/60 text-fg-muted" },
-  build: { label: "构建", cls: "border-ink-600 bg-ink-800/60 text-fg-muted" },
-  ci: { label: "流水线", cls: "border-ink-600 bg-ink-800/60 text-fg-muted" },
-  revert: { label: "回滚", cls: "border-ink-600 bg-ink-800/60 text-fg-muted" },
-  update: { label: "更新", cls: "border-ink-600 bg-ink-800/60 text-fg-muted" },
-};
 
 function Stat({ value, label }: { value: string | number; label: string }) {
   return (
@@ -114,57 +89,12 @@ export default async function LogsPage() {
             />
 
             {months.map((month) => (
-              <section key={month.key} className="relative mb-8 pl-9">
-                <span
-                  aria-hidden="true"
-                  className="absolute left-[3px] top-[6px] h-3.5 w-3.5 rounded-full bg-brand-500 ring-4 ring-brand-500/15"
-                />
-                <h2 className="font-display text-xl font-bold text-fg">
-                  {month.label}
-                </h2>
-                <p className="mt-0.5 text-xs text-fg-faint">
-                  {month.items.length} 次改动
-                </p>
-
-                <ul className="mt-3 space-y-2">
-                  {month.items.map((entry) => {
-                    const meta = TYPE_META[entry.type] ?? TYPE_META.update;
-                    const { month: mm, day } = dateParts(entry.date);
-                    return (
-                      <li
-                        key={entry.sha}
-                        className="glass rounded-xl px-4 py-3 transition-colors hover:border-brand-400/30"
-                      >
-                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-                          <time
-                            dateTime={entry.date}
-                            className="font-mono text-[11px] tabular-nums text-fg-faint"
-                          >
-                            {mm}.{day}
-                          </time>
-                          <span
-                            className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${meta.cls}`}
-                          >
-                            {meta.label}
-                          </span>
-                          <span className="min-w-0 flex-[1_1_100%] break-words text-sm leading-relaxed text-fg sm:flex-1">
-                            {entry.message}
-                          </span>
-                          <a
-                            href={entry.url}
-                            target="_blank"
-                            rel="noreferrer noopener"
-                            title="在 GitHub 查看该提交"
-                            className="font-mono text-[11px] text-fg-faint transition-colors hover:text-brand-300"
-                          >
-                            {entry.shortSha} ↗
-                          </a>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
+              <LogMonthGroup
+                key={month.key}
+                monthKey={month.key}
+                label={month.label}
+                items={month.items}
+              />
             ))}
           </div>
 
