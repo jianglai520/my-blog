@@ -10,6 +10,8 @@ import { logger } from "@/lib/logger";
 const REPO = "jianglai520/my-blog";
 const API = `https://api.github.com/repos/${REPO}/commits`;
 const PER_PAGE = 100;
+/** 安全上限：最多抓 10 页（1000 条），防止仓库异常增长时无限翻页 */
+const MAX_PAGES = 10;
 const REVALIDATE_SECONDS = 86400;
 
 /** 这些提交不进更新日志 */
@@ -95,11 +97,12 @@ export async function getSiteChangelog(): Promise<{
   source: "github" | "unavailable";
 }> {
   try {
-    const first = await fetchPage(1);
-    const commits = [...first];
-    // 首页满 100 条时再取第二页（仓库总量有限，最多 200 条）
-    if (first.length === PER_PAGE) {
-      commits.push(...(await fetchPage(2)));
+    // 逐页取到不足一页为止：只取前两页会漏掉更早的提交（仓库已超过 200 条）
+    const commits: GitHubCommit[] = [];
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const batch = await fetchPage(page);
+      commits.push(...batch);
+      if (batch.length < PER_PAGE) break;
     }
 
     const entries = commits
