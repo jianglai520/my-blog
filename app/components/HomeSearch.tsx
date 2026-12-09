@@ -44,7 +44,7 @@ export default function HomeSearch() {
       <label htmlFor="home-search" className="shrink-0 font-display text-base font-semibold sm:text-lg">
         今天想读什么？
       </label>
-      <div className="order-3 flex w-full min-w-0 items-center rounded-lg bg-white focus-within:ring-2 focus-within:ring-glow-400 sm:order-none sm:w-auto sm:flex-1">
+      <div className="home-search-field order-3 flex w-full min-w-0 items-center rounded-lg bg-white sm:order-none sm:w-auto sm:flex-1">
         <Search className="ml-3 shrink-0 text-slate-500" size={17} aria-hidden="true" />
         <input
           ref={inputRef}

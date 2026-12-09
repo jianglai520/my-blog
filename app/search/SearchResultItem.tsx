@@ -17,7 +17,7 @@ function highlight(text: string, query: string): ReactNode {
     part.toLowerCase() === query.toLowerCase() ? (
       <mark
         key={i}
-        className="rounded bg-brand-500/25 px-0.5 text-brand-200"
+        className="search-highlight rounded px-0.5"
       >
         {part}
       </mark>
@@ -54,7 +54,7 @@ export default function SearchResultItem({
           <Link
             key={tag.slug}
             href={`/tags/${tag.slug}`}
-            className="text-brand-300/80 transition-colors hover:text-brand-300"
+            className="search-result-tag transition-colors"
           >
             #{tag.name}
           </Link>

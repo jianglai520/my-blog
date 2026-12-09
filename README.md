@@ -34,10 +34,10 @@ A full-stack personal blog built with **Next.js 16 + React 19 + Supabase + Verce
 
 | Capability | Description |
 |-----------|-------------|
-| Unit tests | **Vitest** (118 cases): `lib/format`, zod validation, Server Actions auth branches, pure data-layer functions with mocked queries, Markdown/KaTeX pipeline, image scaling, env validation, pagination jump, logger, component rendering (RTL) |
+| Unit tests | **Vitest** (122 cases): `lib/format`, zod validation, Server Actions auth branches, pure data-layer functions with mocked queries, Markdown/KaTeX pipeline, image scaling, env validation, pagination jump, logger, component rendering (RTL) |
 | Coverage | `npm run test:coverage` (v8); CI enforces statements **48** / branches **43** / functions **38** / lines **50** |
-| E2E tests | **Playwright** (23 cases): homepage/post/search/RSS/login, admin draft create+delete, pagination jump, cover images, and axe accessibility checks |
-| Accessibility | Playwright + **axe** (WCAG 2.1 A/AA); color contrast is excluded as a documented design trade-off |
+| E2E tests | **Playwright** (24 cases): homepage/post/search/RSS/login, admin draft create+delete, pagination jump, cover images, light-mode search contrast, and axe accessibility checks |
+| Accessibility | Playwright + **axe** (WCAG 2.1 A/AA); the global page scan excludes color contrast as a documented design trade-off, while search keywords and tags have a dedicated light-mode contrast test |
 | Observability | Structured JSON logger (`lib/logger.ts`) + `GET /api/health` (DB probe, `503` when down) |
 | Ops automation | `uptime.yml` probes `/api/health` every 15 min and opens an issue on failure; `lighthouse.yml` runs a weekly performance budget |
 | Pre-commit | `simple-git-hooks` + `lint-staged` run ESLint on staged files (`prepare` no-ops outside git) |

@@ -27,7 +27,7 @@ export default async function SearchPage({ searchParams }: Props) {
       <h1 className="mb-6 text-3xl font-bold text-fg">
         {query ? (
           <>
-            搜索「<span className="text-gradient-brand font-display">{query}</span>」
+            搜索「<span className="search-query font-display">{query}</span>」
           </>
         ) : (
           "搜索"

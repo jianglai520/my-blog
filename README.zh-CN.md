@@ -34,10 +34,10 @@
 
 | 能力 | 说明 |
 |------|------|
-| 单元测试 | **Vitest**（118 个用例）：`lib/format`、zod 校验层、Server Actions 权限分支、数据层纯函数与 mock 查询、Markdown/KaTeX 渲染管线、图片缩放、环境变量校验、分页跳转、日志、组件渲染（RTL） |
+| 单元测试 | **Vitest**（122 个用例）：`lib/format`、zod 校验层、Server Actions 权限分支、数据层纯函数与 mock 查询、Markdown/KaTeX 渲染管线、图片缩放、环境变量校验、分页跳转、日志、组件渲染（RTL） |
 | 覆盖率 | `npm run test:coverage`（v8）；CI 门禁：语句 **48** / 分支 **43** / 函数 **38** / 行 **50** |
-| E2E 测试 | **Playwright**（23 个用例）：首页/文章/搜索/RSS/登录、后台创建草稿并删除、分页跳转、封面图加载、axe 无障碍 |
-| 无障碍 | Playwright + **axe**（WCAG 2.1 A/AA）；颜色对比度作为已知设计取舍被排除 |
+| E2E 测试 | **Playwright**（24 个用例）：首页/文章/搜索/RSS/登录、后台创建草稿并删除、分页跳转、封面图加载、浅色搜索对比度、axe 无障碍 |
+| 无障碍 | Playwright + **axe**（WCAG 2.1 A/AA）；全页扫描仍按已知取舍排除颜色对比度，但搜索关键词与标签有独立的浅色模式对比度测试 |
 | 可观测性 | 结构化 JSON 日志（`lib/logger.ts`）+ `GET /api/health`（数据库探活，异常返回 `503`） |
 | 运维自动化 | `uptime.yml` 每 15 分钟探活，失败自动开 issue；`lighthouse.yml` 每周跑性能预算 |
 | 提交门禁 | `simple-git-hooks` + `lint-staged` 对暂存文件跑 ESLint（非 git 环境自动跳过） |

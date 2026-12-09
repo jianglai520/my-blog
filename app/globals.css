@@ -614,6 +614,30 @@ body::after {
   color: #fff;
 }
 
+.home-search-field {
+  border: 1px solid transparent;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.home-search-field:focus-within {
+  border-color: var(--color-brand-400);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-brand-400) 24%, transparent);
+}
+
+.search-highlight {
+  background: color-mix(in oklab, var(--color-brand-300) 24%, transparent);
+  color: var(--color-brand-200);
+  font-weight: 600;
+}
+.search-query {
+  color: var(--color-brand-300);
+}
+.search-result-tag {
+  color: var(--color-brand-300);
+}
+.search-result-tag:hover {
+  color: var(--color-glow-400);
+}
+
 /* ================= 浅色模式（data-theme="light"） =================
    青绿毛玻璃风的“暖灰纸感底 + 白玻璃卡片”主要在这里体现 */
 
@@ -653,6 +677,18 @@ body::after {
 }
 
 /* 浅色：Markdown 细节淡化 */
+:root[data-theme="light"] .search-highlight {
+  background: var(--color-brand-100);
+  color: var(--color-brand-900);
+}
+:root[data-theme="light"] .search-query,
+:root[data-theme="light"] .search-result-tag {
+  color: var(--color-brand-700);
+}
+:root[data-theme="light"] .search-result-tag:hover {
+  color: var(--color-brand-600);
+}
+
 :root[data-theme="light"] .markdown-body :not(pre) > code {
   background: rgba(53, 191, 171, 0.1);
   color: #187264;
