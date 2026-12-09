@@ -77,12 +77,12 @@ node scripts/optimize-storage-images.mjs --apply   # 备份原图后覆盖压缩
 
 ## 数据库迁移
 
-- 迁移脚本在 `supabase/migrations/`（**0001~0027**，幂等），**手动在 Supabase SQL Editor 执行**
+- 迁移脚本在 `supabase/migrations/`（**0001~0028**，幂等），**手动在 Supabase SQL Editor 执行**
 - **新表必须同时配「表级 GRANT + RLS 策略」**；公开读/写路径要用 **anon（未登录）身份**测试，不能只用登录态
 - **匿名列级权限**：0026 已收回 anon 对 `comments` / `guestbook_messages` / `replies` 的表级 SELECT，改为按列授权（排除 `ip`），**已在生产库执行**。给这三张表新增「匿名可读」列时，必须同步改 `0026_column_privileges.sql` 的列清单；公开页面本身走 Drizzle，不依赖该授权。校验时只筛 `privilege_type = 'SELECT'`，否则 INSERT/REFERENCES 会被按列展开造成误报
 - 旧表结构变更：`create table if not exists` 不补已存在表，需显式 `ALTER TABLE`
 - 涉及安全函数（RPC）时：`security definer` + `set search_path = public`，并 `revoke ... from public` 后只 grant 必要角色
-- 近期新增：`site_visits`（UV）、`rate_limit_events`（限流）、`post_views`（浏览量去重）、trgm 检索索引（0019）；0024 为 `post-images` 增加管理员 UPDATE 策略（覆盖上传）；0025 增加评论/留言头像 `avatar_data` 与 `replies` 表（游客回复）；0027 增加 `guestbook_messages.is_admin`（博主主动发布的留言，前台显示「博主」标识）
+- 近期新增：`site_visits`（UV）、`rate_limit_events`（限流）、`post_views`（浏览量去重）、trgm 检索索引（0019）；0024 为 `post-images` 增加管理员 UPDATE 策略（覆盖上传）；0025 增加评论/留言头像 `avatar_data` 与 `replies` 表（游客回复）；0027 增加 `guestbook_messages.is_admin`（博主主动发布的留言，前台显示「博主」标识）；0028 增加 `comments.is_admin`（博主登录后发表的评论，前台显示「博主」徽标，头像取站点设置）
 
 ## 安全约定
 
@@ -95,6 +95,7 @@ node scripts/optimize-storage-images.mjs --apply   # 备份原图后覆盖压缩
 - 安全响应头在 `next.config.ts`（nosniff / Referrer-Policy / X-Frame-Options / Permissions-Policy），CSP 目前是 **Report-Only**（只观察不拦截）；确认无遗漏后再改成强制的 `Content-Security-Policy`
 - `/api/download` 必须用 `new URL()` 与**本站 Supabase hostname 精确比对**，并要求路径以 `/storage/v1/object/public/post-images/` 开头，**禁止用 `includes` / `endsWith(".supabase.co")` 做白名单**；接口按 IP 限流（30 次/分）并拒绝 >20MB 文件
 - **URL 输入只看 `.url()` 不够**：zod 的 `.url()` 底层是 WHATWG `new URL()`，`javascript:alert(1)` 也能通过。`coverImage` / `avatar_url` 这类要展示到前端的字段必须再加 `/^https?:\/\//i` refine；访客头像的 data URL 仍由 `avatarDataSchema` 单独限制 MIME 与长度
+- **博主评论**：`createComment` 仅在请求带 `-auth-token` cookie 时才调用 `requireAdmin()`，匿名评论不增加 Auth 请求；识别为博主后跳过 3 次/分钟限流、名称取站点设置、写入 `is_admin = true`。`comments.is_admin` 不授权给 `anon`
 - Storage 桶 `post-images` 有 MIME 白名单 + 20MB 单文件上限；上传失败必须给出明确提示
 - 访客头像不走 Storage：客户端压成 96×96 WebP data URL 存 DB，服务端限制 `webp/png/jpeg` 且 ≤ 48k 字符，避免匿名 Storage 写入被刷
 - 依赖升级后必须跑 `npm audit`（官方 registry）并回归 lint/tsc/test/build

@@ -87,7 +87,7 @@ npm run eval:rag  # RAG retrieval eval (Recall@5 / MRR / P95)
 | 🗂 **Archives / About** | Timeline archive page (gradient timeline, collapsible month groups, changelog-style commit rows with mono date/short hash/reading time/word count); **developer-profile about page** (sticky profile card, pinned projects, skills, experience, private-message form, display limits) |
 | ⚙️ **Site settings** | Edit author name/intro/GitHub/email/**avatar (upload or URL)**/ICP from admin, instant effect |
 | 🌗 **Light/dark theme** | Header toggle; follows system + manual choice persisted (localStorage) |
-| 💬 Comments | Name + content, **optional visitor avatar upload** (96×96 WebP, stored as data URL), instant display; **owner can reply** from admin; **visitors can reply** in a separate thread (never labeled as owner); admin single delete / **bulk delete** (60s IP rate limit) |
+| 💬 Comments | Name + content, **optional visitor avatar upload** (96×96 WebP, stored as data URL), instant display; **owner can reply** from admin; **the owner can also post a comment while logged in** (badged as owner); **visitors can reply** in a separate thread (never labeled as owner); admin single delete / **bulk delete** (60s IP rate limit) |
 | 💬 **Guestbook** | Standalone `/guestbook` page in **letter/editorial style** (serif letters, signature line, decorative quote), anonymous + IP rate limit; **optional avatar upload**; **owner can publish a message** from admin (badged as owner); **owner can reply**; **visitors can reply** in a separate thread (visible and deletable from admin); admin delete |
 | ✉️ **Private messages** | About-page message form (name/contact optional, **content only visible to owner**), anonymous + IP rate limit, admin view/delete |
 | 🏷️ **Skills page** | `/skills` **Bento + radar chart** (ability distribution by group, average-score rings), **core skills** showcase, level labels; admin supports **per-skill save/delete**, group reordering, live preview, and optional description/years/icon/featured fields |
@@ -360,11 +360,13 @@ Site config (key-value, editable from admin, instant effect):
 
 Public-read image bucket (INSERT / DELETE / UPDATE restricted to the owner via RLS; project covers reuse the `projects/` folder). The UPDATE policy (`0024_storage_admin_update.sql`) is required for `upsert` overwrites, e.g. the image-compression script.
 
-> All create-table / add-column / RLS / bucket scripts live in `supabase/migrations/` (0001~0027). Run them manually in the Supabase SQL Editor; they are idempotent and do not affect existing data.
+> All create-table / add-column / RLS / bucket scripts live in `supabase/migrations/` (0001~0028). Run them manually in the Supabase SQL Editor; they are idempotent and do not affect existing data.
 >
 > **0026** revokes table-level `SELECT` from `anon` on `comments` / `guestbook_messages` / `replies` and re-grants only public columns, excluding `ip`. Public pages read through Drizzle (`DATABASE_URL`), so they are unaffected. When adding a new publicly readable column later, update the column lists in `0026_column_privileges.sql`.
 >
 > **0027** adds `guestbook_messages.is_admin` (default `false`) to mark messages published by the owner. The column is **not** granted to `anon`; the public page reads it through Drizzle, so it never needs to be exposed via PostgREST.
+>
+> **0028** adds `comments.is_admin` (default `false`) to mark comments posted by the owner while logged in; rendered with an "owner" badge and the site avatar. It is likewise **not** granted to `anon`.
 
 ---
 
