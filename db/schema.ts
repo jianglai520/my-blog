@@ -54,6 +54,8 @@ export const comments = pgTable("comments", {
   status: text("status").notNull().default("approved"),
   // 访客头像：小尺寸 WebP data URL（不开放匿名 Storage 写权限）
   avatar_data: text("avatar_data"),
+  // true = 博主以管理员身份发表的评论（前台显示「博主」徽标）
+  is_admin: boolean("is_admin").notNull().default(false),
   // 博主回复：reply 为空表示未回复
   reply: text("reply"),
   replied_at: timestamp("replied_at", { withTimezone: true, mode: "string" }),

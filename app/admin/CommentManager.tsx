@@ -231,6 +231,11 @@ export default function CommentManager({
                 <div className="min-w-0 flex-1">
                   <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                     <span className="font-medium text-fg">{comment.name}</span>
+                    {comment.is_admin && (
+                      <span className="rounded-full bg-brand-500/15 px-1.5 py-0.5 text-[10px] text-brand-300">
+                        博主
+                      </span>
+                    )}
                     <span className="text-xs text-fg-faint">
                       {formatDateTime(comment.created_at)}
                     </span>

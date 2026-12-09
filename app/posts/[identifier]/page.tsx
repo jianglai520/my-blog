@@ -217,10 +217,17 @@ export default async function PostPage({ params }: Props) {
                 <div className="mb-2 flex items-center gap-2">
                   <Avatar
                     name={comment.name}
-                    avatarUrl={comment.avatar_data ?? ""}
+                    avatarUrl={
+                      comment.is_admin ? settings.avatar_url : (comment.avatar_data ?? "")
+                    }
                     size={32}
                   />
                   <span className="font-medium text-fg">{comment.name}</span>
+                  {comment.is_admin && (
+                    <span className="rounded-full bg-brand-500/15 px-1.5 py-0.5 text-[10px] text-brand-300">
+                      博主
+                    </span>
+                  )}
                   <span className="text-xs text-fg-faint">
                     {formatDateTime(comment.created_at)}
                   </span>
