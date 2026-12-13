@@ -91,6 +91,7 @@ node scripts/optimize-storage-images.mjs --apply   # 备份原图后覆盖压缩
 - **proxy matcher 小的代价是旧跳转移除**：`/?page=N`、`/tags/x?page=N` 的 308 重定向已删掉（它们会让 middleware 重新覆盖全站）；新增重定向请优先用 `next.config.ts` 的静态 `redirects()`，不要为单个跳转扩 matcher
 - **文章/项目详情页是 ISR**：`revalidate = 86400` + `generateStaticParams` 预渲染；修改数据后靠 `updateTag("posts")` 与 `revalidatePath` 立即失效，不要再改成每次请求 SSR，也不要把周期缩回 60 秒（会显著放大 Fluid CPU 与 ISR 写入）
 - **缓存周期护栏**：`npm run check:cache` 会扫描 `app/**/{page,layout}.tsx` 与 `lib/**`，任何 `revalidate` / `unstable_cache` 低于 600 秒直接失败（管理端短缓存需在脚本 ALLOWLIST 中显式豁免）。调阈值必须同步 README 与本文档
+- **草稿不触发公开失效**：`createPost` / `updatePost` 只在 `status === "published"` 或「原本已发布后改为草稿」时 revalidate 首页/分页/标签/归档/sitemap；草稿保存只刷新 `/admin`。新增写操作时保持这个判断，避免草稿消耗 ISR 写入
 
 - 安全响应头在 `next.config.ts`（nosniff / Referrer-Policy / X-Frame-Options / Permissions-Policy），CSP 目前是 **Report-Only**（只观察不拦截）；确认无遗漏后再改成强制的 `Content-Security-Policy`
 - `/api/download` 必须用 `new URL()` 与**本站 Supabase hostname 精确比对**，并要求路径以 `/storage/v1/object/public/post-images/` 开头，**禁止用 `includes` / `endsWith(".supabase.co")` 做白名单**；接口按 IP 限流（30 次/分）并拒绝 >20MB 文件

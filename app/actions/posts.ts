@@ -148,14 +148,18 @@ export async function createPost(
 
     await syncPostTags(supabase, created.id, tags ?? "");
 
-    revalidatePath("/");
-    revalidatePath("/page/[page]", "page");
-    revalidatePath("/tags/[slug]", "page");
-    revalidatePath("/tags/[slug]/page/[page]", "page");
-    revalidatePath("/archives");
-    revalidatePath("/sitemap.xml");
+    // 草稿不影响任何公开页面：只刷新后台列表；
+    // 只有发布态才失效首页/分页/标签/归档/sitemap，避免无意义的 ISR 写入。
+    if (status === "published") {
+      revalidatePath("/");
+      revalidatePath("/page/[page]", "page");
+      revalidatePath("/tags/[slug]", "page");
+      revalidatePath("/tags/[slug]/page/[page]", "page");
+      revalidatePath("/archives");
+      revalidatePath("/sitemap.xml");
+      updateTag("posts");
+    }
     revalidatePath("/admin");
-    updateTag("posts");
     return {
       message: status === "published" ? "✅ 发布成功！" : "✅ 草稿已保存！",
       success: true,
@@ -195,6 +199,12 @@ export async function updatePost(
 
     const { title, slug, excerpt, coverImage, content, status, tags } = parsed.data;
     const supabase = await getServerSupabase();
+    // 记录更新前状态：用于判断“已发布 → 草稿”这种需要清理公开页面的情况
+    const { data: before } = await supabase
+      .from("posts")
+      .select("id, slug, status")
+      .eq("id", postId)
+      .maybeSingle();
     const finalSlug = slug ? await ensureUniqueSlug(supabase, slug, postId) : null;
     const { data: updated, error } = await supabase
       .from("posts")
@@ -212,7 +222,7 @@ export async function updatePost(
         index_status: status === "published" ? "pending" : "done",
       })
       .eq("id", postId)
-      .select("slug,status")
+      .select("id, slug, status")
       .maybeSingle();
 
     if (error) {
@@ -221,15 +231,36 @@ export async function updatePost(
 
     await syncPostTags(supabase, postId, tags ?? "");
 
-    revalidatePath("/");
-    revalidatePath("/page/[page]", "page");
-    revalidatePath("/tags/[slug]", "page");
-    revalidatePath("/tags/[slug]/page/[page]", "page");
+    // 公开页面只在「当前发布」或「原本已发布（下架）」时需要失效。
+    // 草稿之间的保存不影响公开页面，只刷新后台列表。
+    const affectsPublic = status === "published" || before?.status === "published";
+    if (affectsPublic) {
+      revalidatePath("/");
+      revalidatePath("/page/[page]", "page");
+      revalidatePath("/tags/[slug]", "page");
+      revalidatePath("/tags/[slug]/page/[page]", "page");
+      revalidatePath("/archives");
+      revalidatePath("/sitemap.xml");
+      updateTag("posts");
+
+      // 兼容旧数字 id 链接；slug 变更时新旧路径都失效
+      const beforeIdentifier = before
+        ? before.slug && !/^\d+$/.test(before.slug)
+          ? before.slug
+          : String(before.id)
+        : null;
+      const afterIdentifier = updated
+        ? updated.slug && !/^\d+$/.test(updated.slug)
+          ? updated.slug
+          : String(updated.id)
+        : null;
+
+      if (beforeIdentifier) revalidatePath(`/posts/${beforeIdentifier}`);
+      if (afterIdentifier && afterIdentifier !== beforeIdentifier) {
+        revalidatePath(`/posts/${afterIdentifier}`);
+      }
+    }
     revalidatePath("/admin");
-    revalidatePath("/archives");
-    revalidatePath("/sitemap.xml");
-    updateTag("posts");
-    if (updated?.slug) revalidatePath(`/posts/${updated.slug}`);
     return {
       message: status === "published" ? "✅ 已发布！" : "✅ 草稿已更新！",
       success: true,
