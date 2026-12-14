@@ -23,24 +23,28 @@ export default function ReplyForm({
 }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
+  const detailsRef = useRef<HTMLDetailsElement>(null);
   const [state, formAction, pending] = useActionState<ReplyFormState, FormData>(
     createReply,
     initialState,
   );
 
   useEffect(() => {
+    // 依赖整个 state 对象：连续回复时 success 可能一直是 true，只看 boolean 不会再次触发
     if (!state.success) return;
 
     formRef.current?.reset();
+    // 回复成功后收起面板，避免占位；新回复本身会在刷新后显示
+    if (detailsRef.current) detailsRef.current.open = false;
     // ISR 页面首次刷新可能仍返回旧 HTML（stale-while-revalidate），
     // 再补一次刷新，确保回复立即可见。
     router.refresh();
     const timer = setTimeout(() => router.refresh(), 800);
     return () => clearTimeout(timer);
-  }, [state.success, router]);
+  }, [state, router]);
 
   return (
-    <details className="group mt-4">
+    <details ref={detailsRef} className="group mt-4">
       <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-xs text-fg-faint transition-colors hover:text-brand-300">
         <span aria-hidden="true">↩</span>
         回复
