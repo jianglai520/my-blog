@@ -106,9 +106,9 @@ export function AdminToastProvider({ children }: { children: React.ReactNode }) 
               <div
                 key={item.id}
                 role="status"
-                className="admin-panel pointer-events-auto flex items-start gap-2.5 rounded-xl px-3.5 py-3 text-sm text-fg shadow-lg"
+                className="admin-panel pointer-events-auto flex items-start gap-3 rounded-xl px-3.5 py-3 text-sm text-fg shadow-lg"
               >
-                <Icon size={16} className={`mt-0.5 shrink-0 ${toneCls}`} />
+                <Icon size={16} className={`mt-1 shrink-0 ${toneCls}`} />
                 <span className="min-w-0 flex-1 leading-snug">{item.text}</span>
                 <button
                   type="button"
@@ -231,13 +231,13 @@ export function ConfirmDialog({
               {title}
             </h3>
             {description && (
-              <p className="mt-1.5 text-sm leading-relaxed text-fg-muted">
+              <p className="mt-2 text-sm leading-relaxed text-fg-muted">
                 {description}
               </p>
             )}
           </div>
         </div>
-        <div className="mt-6 flex justify-end gap-2.5">
+        <div className="mt-6 flex justify-end gap-3">
           <button
             type="button"
             disabled={pending}
@@ -250,7 +250,7 @@ export function ConfirmDialog({
             type="button"
             disabled={pending}
             onClick={onConfirm}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {pending && <Loader2 size={14} className="animate-spin" />}
             {pending ? "处理中…" : confirmLabel}
@@ -318,7 +318,7 @@ export function ConfirmDeleteButton({
         title={label}
         className={className ?? btnDangerCls}
       >
-        <Trash2 size={13} />
+        <Trash2 size={14} />
         {!iconOnly && <span>{label}</span>}
       </button>
 
@@ -357,7 +357,7 @@ export function StatusBadge({
 }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-tight ${TONE_CLASS[tone]} ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium leading-tight ${TONE_CLASS[tone]} ${className}`}
     >
       {children}
     </span>

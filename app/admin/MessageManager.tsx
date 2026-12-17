@@ -23,7 +23,7 @@ export default function MessageManager({ messages }: { messages: Message[] }) {
   if (messages.length === 0) {
     return (
       <EmptyState
-        icon={<Mail size={20} />}
+        icon={<Mail size={18} />}
         title="还没有站内私信～"
         description="读者在关于页发送的私信会显示在这里，仅你本人可见"
       />
@@ -53,7 +53,7 @@ export default function MessageManager({ messages }: { messages: Message[] }) {
     <div className="space-y-4">
       <div className="relative max-w-xs">
         <Search
-          size={15}
+          size={16}
           className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-faint"
         />
         <input
@@ -91,7 +91,7 @@ export default function MessageManager({ messages }: { messages: Message[] }) {
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <div className="mb-1.5 flex flex-wrap items-center gap-2 text-sm">
+                  <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
                     <span className="font-semibold text-fg">{message.name}</span>
                     {message.contact && (
                       <button
@@ -101,9 +101,9 @@ export default function MessageManager({ messages }: { messages: Message[] }) {
                         className="inline-flex items-center gap-1"
                       >
                         <StatusBadge tone="accent">
-                          <Mail size={10} />
+                          <Mail size={14} />
                           {message.contact}
-                          <Copy size={10} className="opacity-70" />
+                          <Copy size={14} className="opacity-70" />
                         </StatusBadge>
                       </button>
                     )}

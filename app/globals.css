@@ -828,24 +828,24 @@ body:has(.admin-shell) > div {
   background: color-mix(in oklab, var(--color-ink-900) 76%, transparent);
   backdrop-filter: blur(18px) saturate(1.1);
   -webkit-backdrop-filter: blur(18px) saturate(1.1);
-  border: 1px solid color-mix(in oklab, var(--color-fg) 10%, transparent);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+  border: 1px solid color-mix(in oklab, var(--color-fg) 9%, transparent);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
 }
 
 :root[data-theme="light"] .admin-panel {
   background: rgba(255, 255, 255, 0.8);
-  border: 1px solid rgba(51, 79, 82, 0.12);
-  box-shadow: 0 8px 28px rgba(51, 79, 82, 0.06);
+  border: 1px solid rgba(51, 79, 82, 0.1);
+  box-shadow: 0 6px 20px rgba(51, 79, 82, 0.05);
 }
 
 .admin-card {
-  background: color-mix(in oklab, var(--color-ink-800) 58%, transparent);
-  border: 1px solid color-mix(in oklab, var(--color-fg) 8%, transparent);
+  background: color-mix(in oklab, var(--color-ink-800) 42%, transparent);
+  border: 1px solid color-mix(in oklab, var(--color-fg) 6%, transparent);
 }
 
 :root[data-theme="light"] .admin-card {
-  background: rgba(248, 250, 250, 0.9);
-  border: 1px solid rgba(51, 79, 82, 0.1);
+  background: rgba(248, 250, 250, 0.65);
+  border: 1px solid rgba(51, 79, 82, 0.08);
 }
 
 .admin-input {

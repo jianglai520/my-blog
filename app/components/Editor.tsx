@@ -457,7 +457,7 @@ const Editor = forwardRef<EditorHandle, { value: string; onChange?: (md: string)
           }}
           active={!sourceMode && editor.isActive("heading", { level: 2 })}
         >
-          <Heading2 size={15} />
+          <Heading2 size={16} />
         </ToolbarButton>
         <ToolbarButton
           title="三级标题"
@@ -468,7 +468,7 @@ const Editor = forwardRef<EditorHandle, { value: string; onChange?: (md: string)
           }}
           active={!sourceMode && editor.isActive("heading", { level: 3 })}
         >
-          <Heading3 size={15} />
+          <Heading3 size={16} />
         </ToolbarButton>
         <span className="mx-1 h-4 w-px bg-ink-700/80" />
         <ToolbarButton
@@ -563,22 +563,22 @@ const Editor = forwardRef<EditorHandle, { value: string; onChange?: (md: string)
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => setEditorMode(true)}
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
                 sourceMode ? "admin-badge-accent" : "text-fg-muted hover:text-fg"
               }`}
             >
-              <FileCode2 size={12} />
+              <FileCode2 size={14} />
               源码
             </button>
             <button
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => setEditorMode(false)}
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
                 !sourceMode ? "admin-badge-accent" : "text-fg-muted hover:text-fg"
               }`}
             >
-              <Eye size={12} />
+              <Eye size={14} />
               可视化
             </button>
           </div>
@@ -589,7 +589,7 @@ const Editor = forwardRef<EditorHandle, { value: string; onChange?: (md: string)
       {showEmoji && (
         <div className="max-h-56 overflow-y-auto border-b border-ink-700/60 bg-ink-800/60 px-3 py-2">
           {EMOJI_GROUPS.map((group) => (
-            <div key={group.label} className="mb-1.5 last:mb-0">
+            <div key={group.label} className="mb-2 last:mb-0">
               <p className="mb-1 text-xs text-fg-faint">{group.label}</p>
               <div className="flex flex-wrap gap-0.5">
                 {group.items.map((emoji) => (
@@ -624,7 +624,7 @@ const Editor = forwardRef<EditorHandle, { value: string; onChange?: (md: string)
             placeholder="直接粘贴或编辑 Markdown 源码…（表格、公式与代码块会原样保存）"
             className="min-h-[460px] w-full resize-y bg-transparent px-4 py-3.5 font-mono text-[13px] leading-relaxed text-fg outline-none placeholder:text-fg-faint"
           />
-          <p className="border-t border-ink-700/60 px-4 py-2 text-[11px] leading-relaxed text-fg-faint">
+          <p className="border-t border-ink-700/60 px-4 py-2 text-xs leading-relaxed text-fg-faint">
             源码模式：直接保存原始 Markdown。仅切换查看可视化不会改动源码；若在可视化编辑后切回将同步生成 Markdown。
           </p>
         </div>

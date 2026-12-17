@@ -57,13 +57,13 @@ export default function PostList({
   if (posts.length === 0) {
     return (
       <EmptyState
-        icon={<FileText size={20} />}
+        icon={<FileText size={18} />}
         title="还没有文章～"
         description="点击下方按钮写下你的第一篇文章"
         action={
           onCreate && (
             <button type="button" onClick={onCreate} className={btnPrimaryCls}>
-              <PenSquare size={15} />
+              <PenSquare size={16} />
               写新文章
             </button>
           )
@@ -193,7 +193,7 @@ export default function PostList({
         <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1 sm:max-w-xs">
             <Search
-              size={15}
+              size={16}
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-faint"
             />
             <input
@@ -231,7 +231,7 @@ export default function PostList({
                   }`}
                 >
                   {item.label}
-                  <span className="ml-1 font-mono text-[10px] opacity-75">
+                  <span className="ml-1 font-mono text-xs opacity-75">
                     {item.count}
                   </span>
                 </button>
@@ -261,7 +261,7 @@ export default function PostList({
                 disabled={!selected.size || isPending}
                 className="admin-badge-danger inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
               >
-                <Trash2 size={13} />
+                <Trash2 size={14} />
                 {isPending ? "删除中…" : "批量删除"}
               </button>
               <button
@@ -277,7 +277,7 @@ export default function PostList({
               <button
                 type="button"
                 onClick={() => setSelectMode(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-ink-600/80 px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg"
+                className="inline-flex items-center gap-2 rounded-lg border border-ink-600/80 px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
               >
                 <CheckSquare size={14} />
                 多选
@@ -318,7 +318,7 @@ export default function PostList({
           }
         />
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           {filtered.map((post) => {
             const isPinned = isPinnedFor(post);
             const isPinPending = pinPendingId === post.id;
@@ -351,7 +351,7 @@ export default function PostList({
                       )}
                       {isPinned && (
                         <StatusBadge tone="accent">
-                          <Pin size={10} className="rotate-45" /> 置顶
+                          <Pin size={14} className="rotate-45" /> 置顶
                         </StatusBadge>
                       )}
                       {post.status === "published" && post.index_status === "pending" && (
@@ -366,7 +366,7 @@ export default function PostList({
                         </span>
                       ) : null}
                     </div>
-                    <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs text-fg-faint">
+                    <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-fg-faint">
                       <span>{postHref(post)}</span>
                       <span aria-hidden="true">·</span>
                       <span>{formatDate(post.created_at)}</span>
@@ -387,14 +387,14 @@ export default function PostList({
                     disabled={isPinPending}
                     className={
                       isPinned
-                        ? "admin-badge-accent inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-85 disabled:opacity-50"
-                        : "inline-flex items-center gap-1.5 rounded-lg border border-ink-600/80 px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg disabled:opacity-50"
+                        ? "admin-badge-accent inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-85 disabled:opacity-50"
+                        : "inline-flex items-center gap-2 rounded-lg border border-ink-600/80 px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg disabled:opacity-50"
                     }
                   >
                     {isPinPending ? (
-                      <Loader2 size={13} className="animate-spin" />
+                      <Loader2 size={14} className="animate-spin" />
                     ) : (
-                      <Pin size={13} className="rotate-45" />
+                      <Pin size={14} className="rotate-45" />
                     )}
                     <span className="hidden sm:inline">
                       {isPinned ? "取消置顶" : "置顶"}
@@ -405,12 +405,12 @@ export default function PostList({
                     type="button"
                     onClick={() => onEdit(post)}
                     disabled={loadingId === post.id}
-                    className="admin-badge-accent inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-85 disabled:opacity-50"
+                    className="admin-badge-accent inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-85 disabled:opacity-50"
                   >
                     {loadingId === post.id ? (
-                      <Loader2 size={13} className="animate-spin" />
+                      <Loader2 size={14} className="animate-spin" />
                     ) : (
-                      <Edit3 size={13} />
+                      <Edit3 size={14} />
                     )}
                     {loadingId === post.id ? "打开中…" : "编辑"}
                   </button>

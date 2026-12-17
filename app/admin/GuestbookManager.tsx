@@ -110,13 +110,13 @@ function AdminComposer() {
         placeholder="写一条公开留言，会出现在前台留言板顶部…"
         className={`${compactInputCls} resize-y leading-relaxed`}
       />
-      <div className="mt-2.5 flex flex-wrap items-center gap-3">
+      <div className="mt-3 flex flex-wrap items-center gap-3">
         <button
           type="submit"
           disabled={pending}
           className={`${btnPrimaryCls} px-3.5 py-1.5 text-xs`}
         >
-          {pending ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}
+          {pending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
           {pending ? "发布中…" : "发布留言"}
         </button>
         <button
@@ -160,12 +160,12 @@ function ReplyForm({ message }: { message: GuestbookMessage }) {
         {message.reply ? (
           <div className="rounded-xl border border-brand-400/20 bg-brand-500/[0.06] px-4 py-3">
             <div className="mb-1 flex items-center justify-between gap-3">
-              <span className="admin-text-accent text-[11px] font-medium tracking-wide">
+              <span className="admin-text-accent text-xs font-medium tracking-wide">
                 博主回复
               </span>
               <div className="flex items-center gap-3">
                 {message.replied_at && (
-                  <span className="font-mono text-[10px] text-fg-faint">
+                  <span className="font-mono text-xs text-fg-faint">
                     {formatDateTime(message.replied_at)}
                   </span>
                 )}
@@ -173,9 +173,9 @@ function ReplyForm({ message }: { message: GuestbookMessage }) {
                   type="button"
                   onClick={() => setEditing(true)}
                   aria-expanded={editing}
-                  className="inline-flex items-center gap-1 text-[11px] text-fg-faint transition-colors hover:text-fg"
+                  className="inline-flex items-center gap-1 text-xs text-fg-faint transition-colors hover:text-fg"
                 >
-                  <Edit3 size={11} /> 编辑
+                  <Edit3 size={14} /> 编辑
                 </button>
               </div>
             </div>
@@ -188,9 +188,9 @@ function ReplyForm({ message }: { message: GuestbookMessage }) {
             type="button"
             onClick={() => setEditing(true)}
             aria-expanded={editing}
-            className="admin-text-accent inline-flex items-center gap-1.5 text-xs font-medium transition-opacity hover:opacity-80"
+            className="admin-text-accent inline-flex items-center gap-2 text-xs font-medium transition-opacity hover:opacity-80"
           >
-            <ReplyIcon size={13} /> 回复这封来信
+            <ReplyIcon size={14} /> 回复这封来信
           </button>
         )}
       </div>
@@ -202,7 +202,7 @@ function ReplyForm({ message }: { message: GuestbookMessage }) {
       <input type="hidden" name="messageId" value={message.id} />
       <label
         htmlFor={`reply-${message.id}`}
-        className="mb-1.5 block text-[11px] text-fg-faint"
+        className="mb-2 block text-xs text-fg-faint"
       >
         博主回复
         {message.reply && message.replied_at
@@ -219,13 +219,13 @@ function ReplyForm({ message }: { message: GuestbookMessage }) {
         placeholder="写一封回信…"
         className={`${compactInputCls} resize-y leading-relaxed`}
       />
-      <div className="mt-2.5 flex flex-wrap items-center gap-3">
+      <div className="mt-3 flex flex-wrap items-center gap-3">
         <button
           type="submit"
           disabled={pending}
           className={`${btnPrimaryCls} px-3.5 py-1.5 text-xs`}
         >
-          {pending ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}
+          {pending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
           {pending ? "保存中…" : message.reply ? "更新回复" : "发送回复"}
         </button>
         <button
@@ -236,7 +236,7 @@ function ReplyForm({ message }: { message: GuestbookMessage }) {
           取消
         </button>
         {message.reply && (
-          <span className="text-[11px] text-fg-faint">
+          <span className="text-xs text-fg-faint">
             清空内容后保存可删除回复
           </span>
         )}
@@ -281,7 +281,7 @@ export default function GuestbookManager({
         <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1 sm:max-w-xs">
             <Search
-              size={15}
+              size={16}
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-faint"
             />
             <input
@@ -317,7 +317,7 @@ export default function GuestbookManager({
                 }`}
               >
                 {item.label}
-                <span className="ml-1 font-mono text-[10px] opacity-75">
+                <span className="ml-1 font-mono text-xs opacity-75">
                   {item.count}
                 </span>
               </button>
@@ -330,7 +330,7 @@ export default function GuestbookManager({
 
       {messages.length === 0 ? (
         <EmptyState
-          icon={<MessagesSquare size={20} />}
+          icon={<MessagesSquare size={18} />}
           title="还没有留言～"
           description="可以在上方以博主身份发一条欢迎留言"
         />
@@ -353,7 +353,7 @@ export default function GuestbookManager({
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <div className="mb-1.5 flex flex-wrap items-center gap-2 text-sm">
+                    <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
                       <span className="font-semibold text-fg">{message.name}</span>
                       {message.is_admin && <StatusBadge tone="accent">博主</StatusBadge>}
                       {unreplied && <StatusBadge tone="warn">待回复</StatusBadge>}

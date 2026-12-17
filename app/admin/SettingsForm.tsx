@@ -130,20 +130,20 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
             <Settings size={18} />
           </span>
           <div>
-            <h2 className="text-lg font-bold text-fg">站点设置</h2>
+            <h2 className="text-base font-bold text-fg">站点设置</h2>
             <p className="text-xs text-fg-faint">
               展示在首页、关于页、在线简历与页脚；保存后立即刷新生效。
             </p>
           </div>
         </div>
         <button type="submit" disabled={pending} className={btnPrimaryCls}>
-          {pending ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+          {pending ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
           {pending ? "保存中..." : "保存设置"}
         </button>
       </div>
 
       {/* 区块一：基本资料与头像 */}
-      <section className="admin-panel space-y-5 rounded-2xl p-6">
+      <section className="admin-panel space-y-6 rounded-2xl p-6">
         <h3 className="text-sm font-semibold text-fg">基本资料与头像</h3>
 
         <div className="flex flex-col gap-4 rounded-xl border border-ink-700/60 bg-ink-800/35 p-4 sm:flex-row sm:items-center">
@@ -160,7 +160,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <label htmlFor="set-avatar" className="mb-1.5 block text-xs font-medium text-fg-muted">
+            <label htmlFor="set-avatar" className="mb-2 block text-xs font-medium text-fg-muted">
               头像图片（可上传或填 URL）
             </label>
             <div className="flex gap-2">
@@ -184,7 +184,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
                 type="button"
                 onClick={() => avatarInputRef.current?.click()}
                 disabled={avatarUploading}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-ink-600/80 px-3.5 py-2 text-xs font-medium text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg disabled:opacity-45"
+                className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-ink-600/80 px-3.5 py-2 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg disabled:opacity-45"
               >
                 {avatarUploading ? (
                   <Loader2 size={14} className="animate-spin" />
@@ -194,15 +194,15 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
                 {avatarUploading ? "上传中…" : "上传"}
               </button>
             </div>
-            <p className="mt-1 text-[11px] text-fg-faint">
+            <p className="mt-1 text-xs text-fg-faint">
               支持 PNG / JPG / WebP，≤5MB；上传后点击「保存设置」生效。
             </p>
           </div>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-6 sm:grid-cols-2">
           <div>
-            <label htmlFor="set-author" className="mb-1.5 block text-xs font-medium text-fg-muted">
+            <label htmlFor="set-author" className="mb-2 block text-xs font-medium text-fg-muted">
               博主名字
             </label>
             <input
@@ -215,7 +215,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
             />
           </div>
           <div>
-            <label htmlFor="set-intro" className="mb-1.5 block text-xs font-medium text-fg-muted">
+            <label htmlFor="set-intro" className="mb-2 block text-xs font-medium text-fg-muted">
               一句话简介
             </label>
             <input
@@ -231,7 +231,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
         </div>
 
         <div>
-          <label htmlFor="set-bio" className="mb-1.5 block text-xs font-medium text-fg-muted">
+          <label htmlFor="set-bio" className="mb-2 block text-xs font-medium text-fg-muted">
             个人介绍（关于页）
           </label>
           <textarea
@@ -247,12 +247,12 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
       </section>
 
       {/* 区块二：社交、学校与备案 */}
-      <section className="admin-panel space-y-5 rounded-2xl p-6">
+      <section className="admin-panel space-y-6 rounded-2xl p-6">
         <h3 className="text-sm font-semibold text-fg">社交与站点信息</h3>
 
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-6 sm:grid-cols-2">
           <div>
-            <label htmlFor="set-github" className="mb-1.5 block text-xs font-medium text-fg-muted">
+            <label htmlFor="set-github" className="mb-2 block text-xs font-medium text-fg-muted">
               GitHub 链接
             </label>
             <input
@@ -266,7 +266,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
             />
           </div>
           <div>
-            <label htmlFor="set-email" className="mb-1.5 block text-xs font-medium text-fg-muted">
+            <label htmlFor="set-email" className="mb-2 block text-xs font-medium text-fg-muted">
               邮箱
             </label>
             <input
@@ -280,7 +280,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
             />
           </div>
           <div>
-            <label htmlFor="set-school" className="mb-1.5 block text-xs font-medium text-fg-muted">
+            <label htmlFor="set-school" className="mb-2 block text-xs font-medium text-fg-muted">
               学校
             </label>
             <input
@@ -294,7 +294,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
             />
           </div>
           <div>
-            <label htmlFor="set-school-url" className="mb-1.5 block text-xs font-medium text-fg-muted">
+            <label htmlFor="set-school-url" className="mb-2 block text-xs font-medium text-fg-muted">
               学校官网链接（可选，点击学校名可跳转）
             </label>
             <input
@@ -308,7 +308,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
             />
           </div>
           <div className="sm:col-span-2">
-            <label htmlFor="set-icp" className="mb-1.5 block text-xs font-medium text-fg-muted">
+            <label htmlFor="set-icp" className="mb-2 block text-xs font-medium text-fg-muted">
               备案号（可选）
             </label>
             <input
@@ -335,14 +335,14 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
                 （{resumeRows.length} 条 · /resume 展示）
               </span>
             </h3>
-            <p className="mt-0.5 text-xs text-fg-faint">
+            <p className="mt-1 text-xs text-fg-faint">
               点击条目展开编辑；修改后请点击「保存设置」统一落库。
             </p>
           </div>
           <button
             type="button"
             onClick={addResume}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-brand-400/35 px-3 py-1.5 text-xs font-medium text-fg transition-colors hover:bg-brand-500/10"
+            className="inline-flex items-center gap-2 rounded-lg border border-brand-400/35 px-3 py-1.5 text-xs font-medium text-fg transition-colors hover:bg-brand-500/10"
           >
             <Plus size={14} /> 添加经历
           </button>
@@ -353,7 +353,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
             还没有经历，点击右上角「添加经历」开始。
           </p>
         ) : (
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {resumeRows.map((item, idx) => {
               const isOpen = expandedResumeIdx === idx || !item.title.trim();
               return (
@@ -364,7 +364,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
                       onClick={() =>
                         setExpandedResumeIdx(isOpen ? null : idx)
                       }
-                      className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                      className="flex min-w-0 flex-1 items-center gap-3 text-left"
                     >
                       <StatusBadge tone="accent">{item.type}</StatusBadge>
                       <span className="truncate text-sm font-medium text-fg">
@@ -388,7 +388,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
                         onClick={() => setExpandedResumeIdx(isOpen ? null : idx)}
                         className="inline-flex items-center gap-1 rounded-lg border border-ink-600/80 px-2.5 py-1 text-xs text-fg-muted hover:text-fg"
                       >
-                        {isOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                        {isOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                         {isOpen ? "收起" : "编辑"}
                       </button>
                       <button
@@ -397,7 +397,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
                         aria-label={`删除经历 ${item.title || idx + 1}`}
                         className={btnDangerCls}
                       >
-                        <Trash2 size={12} />
+                        <Trash2 size={14} />
                         删除
                       </button>
                     </div>

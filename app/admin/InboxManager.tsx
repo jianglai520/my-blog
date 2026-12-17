@@ -66,9 +66,9 @@ export default function InboxManager({
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* 二级分段导航 */}
-      <div className="admin-panel flex flex-wrap gap-1.5 rounded-xl p-1.5 sm:inline-flex">
+      <div className="admin-panel flex flex-wrap gap-2 rounded-xl p-1.5 sm:inline-flex">
         {subTabs.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.key;
@@ -81,11 +81,11 @@ export default function InboxManager({
                 active ? "admin-badge-accent shadow-sm" : "text-fg-muted hover:text-fg"
               }`}
             >
-              <Icon size={15} />
+              <Icon size={16} />
               <span>{item.label}</span>
               <span className="font-mono text-xs opacity-75">{item.total}</span>
               {item.pending != null && item.pending > 0 && (
-                <span className="admin-badge-warn rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none">
+                <span className="admin-badge-warn rounded-full px-1.5 py-0.5 font-mono text-xs leading-none">
                   {item.pending} 待处理
                 </span>
               )}

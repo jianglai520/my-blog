@@ -342,18 +342,18 @@ export default function PostForm({
       : "/posts/<自动 ID>";
 
   return (
-    <form action={formAction} onSubmit={handleSubmit} id="post-form" className="space-y-5">
+    <form action={formAction} onSubmit={handleSubmit} id="post-form" className="space-y-6">
       {initial && <input type="hidden" name="postId" value={initial.id} />}
       <input type="hidden" name="content" defaultValue="" />
 
       {/* 粘性顶部动作条 */}
       <div className="admin-panel sticky top-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-3">
           {onCancel && (
             <button
               type="button"
               onClick={onCancel}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink-600/80 px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg"
+              className="inline-flex items-center gap-2 rounded-lg border border-ink-600/80 px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
             >
               <ArrowLeft size={14} />
               返回列表
@@ -374,8 +374,8 @@ export default function PostForm({
 
         <div className="flex flex-wrap items-center gap-2">
           {draftNotice && (
-            <span className="hidden items-center gap-1.5 text-xs text-fg-faint xl:inline-flex">
-              <CheckCircle2 size={13} className="admin-text-ok" />
+            <span className="hidden items-center gap-2 text-xs text-fg-faint xl:inline-flex">
+              <CheckCircle2 size={14} className="admin-text-ok" />
               {draftNotice}
               <button
                 type="button"
@@ -392,9 +392,9 @@ export default function PostForm({
               href={previewPath}
               target="_blank"
               rel="noreferrer"
-              className="hidden items-center gap-1 rounded-lg border border-ink-600/80 px-2.5 py-1.5 text-xs text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg sm:inline-flex"
+              className="hidden items-center gap-1 rounded-lg border border-ink-600/80 px-2.5 py-1.5 text-xs text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg sm:inline-flex"
             >
-              <Eye size={13} />
+              <Eye size={14} />
               查看
             </a>
           )}
@@ -403,7 +403,7 @@ export default function PostForm({
             type="button"
             onClick={() => setShowMeta((v) => !v)}
             aria-expanded={showMeta}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-ink-600/80 px-2.5 py-1.5 text-xs text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg"
+            className="inline-flex items-center gap-2 rounded-lg border border-ink-600/80 px-2.5 py-1.5 text-xs text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
           >
             {showMeta ? <PanelRightClose size={14} /> : <PanelRightOpen size={14} />}
             <span className="hidden sm:inline">文章属性</span>
@@ -452,10 +452,10 @@ export default function PostForm({
         <div className="admin-badge-warn flex flex-col justify-between gap-3 rounded-2xl p-4 sm:flex-row sm:items-center">
           <div>
             <p className="flex items-center gap-2 text-sm font-medium">
-              <History size={15} />
+              <History size={16} />
               检测到未保存的本地草稿
             </p>
-            <p className="mt-0.5 text-xs opacity-85">
+            <p className="mt-1 text-xs opacity-85">
               {pendingDraft.savedAt
                 ? new Date(pendingDraft.savedAt).toLocaleString("zh-CN", { hour12: false })
                 : "保存时间未知"}
@@ -530,7 +530,7 @@ export default function PostForm({
                 onClick={clearSavedDraft}
                 className="inline-flex items-center gap-1 underline hover:text-fg"
               >
-                <Trash2 size={12} /> 清除草稿
+                <Trash2 size={14} /> 清除草稿
               </button>
             </div>
           )}
@@ -538,19 +538,19 @@ export default function PostForm({
 
         {/* 右侧文章属性侧栏 */}
         <aside
-          className={`admin-panel h-fit space-y-5 rounded-2xl p-5 lg:sticky lg:top-24 ${
+          className={`admin-panel h-fit space-y-6 rounded-2xl p-5 lg:sticky lg:top-24 ${
             showMeta ? "block" : "hidden"
           }`}
         >
           <div className="flex items-center justify-between border-b border-ink-700/60 pb-3">
             <h3 className="text-sm font-semibold text-fg">文章属性与发布设置</h3>
-            <span className="font-mono text-[11px] tabular-nums text-fg-faint">
+            <span className="font-mono text-xs tabular-nums text-fg-faint">
               {estMinutes} min
             </span>
           </div>
 
           <div>
-            <label htmlFor="post-slug" className="mb-1.5 block text-xs font-medium text-fg-muted">
+            <label htmlFor="post-slug" className="mb-2 block text-xs font-medium text-fg-muted">
               语义化链接（slug，可选）
             </label>
             <input
@@ -565,13 +565,13 @@ export default function PostForm({
               placeholder="my-first-post"
               className={`${compactInputCls} font-mono text-xs`}
             />
-            <p className="mt-1 truncate font-mono text-[11px] text-fg-faint">
+            <p className="mt-1 truncate font-mono text-xs text-fg-faint">
               链接：{previewPath}
             </p>
           </div>
 
           <div>
-            <label htmlFor="post-tags" className="mb-1.5 block text-xs font-medium text-fg-muted">
+            <label htmlFor="post-tags" className="mb-2 block text-xs font-medium text-fg-muted">
               标签（逗号分隔）
             </label>
             <input
@@ -587,11 +587,11 @@ export default function PostForm({
               className={compactInputCls}
             />
             {parsedTags.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-1.5">
+              <div className="mt-2 flex flex-wrap gap-2">
                 {parsedTags.map((tag) => (
                   <span
                     key={tag}
-                    className="admin-badge-accent rounded-full px-2 py-0.5 text-[11px]"
+                    className="admin-badge-accent rounded-full px-2 py-0.5 text-xs"
                   >
                     #{tag}
                   </span>
@@ -601,7 +601,7 @@ export default function PostForm({
           </div>
 
           <div>
-            <label htmlFor="post-excerpt" className="mb-1.5 block text-xs font-medium text-fg-muted">
+            <label htmlFor="post-excerpt" className="mb-2 block text-xs font-medium text-fg-muted">
               文章摘要（可选）
             </label>
             <textarea
@@ -619,7 +619,7 @@ export default function PostForm({
           </div>
 
           <div>
-            <label htmlFor="post-cover" className="mb-1.5 block text-xs font-medium text-fg-muted">
+            <label htmlFor="post-cover" className="mb-2 block text-xs font-medium text-fg-muted">
               封面图（可选）
             </label>
             <div className="flex gap-2">
@@ -647,7 +647,7 @@ export default function PostForm({
                 disabled={coverPending}
                 onClick={() => coverRef.current?.click()}
                 title="本地上传封面"
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-ink-600/80 px-3 py-2 text-xs font-medium text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg disabled:opacity-45"
+                className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-ink-600/80 px-3 py-2 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg disabled:opacity-45"
               >
                 {coverPending ? (
                   <Loader2 size={14} className="animate-spin" />
@@ -660,7 +660,7 @@ export default function PostForm({
 
             {coverMessage.message && (
               <p
-                className={`mt-1.5 text-xs ${
+                className={`mt-2 text-xs ${
                   coverMessage.success ? "admin-text-ok" : "admin-text-danger"
                 }`}
               >
@@ -690,7 +690,7 @@ export default function PostForm({
                   aria-label="清除封面图"
                   className="absolute right-2 top-2 rounded-full bg-black/60 p-1 text-white transition-colors hover:bg-black/80"
                 >
-                  <X size={13} />
+                  <X size={14} />
                 </button>
               </div>
             )}

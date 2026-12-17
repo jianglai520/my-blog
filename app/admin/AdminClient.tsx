@@ -299,13 +299,13 @@ function AdminWorkspace({
       <div>
         {/* 品牌区 */}
         <div className="flex items-center justify-between gap-2 px-1.5 py-1">
-          <Link href="/admin" onClick={() => selectTab("overview")} className="flex items-center gap-2.5">
+          <Link href="/admin" onClick={() => selectTab("overview")} className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-glow-500 text-base font-bold text-white shadow-glow">
               J
             </span>
             <div>
               <p className="text-sm font-bold leading-tight text-fg">jianglai520</p>
-              <p className="text-[11px] text-fg-faint">后台管理</p>
+              <p className="text-xs text-fg-faint">后台管理</p>
             </div>
           </Link>
           <button
@@ -324,12 +324,12 @@ function AdminWorkspace({
           onClick={openNewPost}
           className={`${btnPrimaryCls} mt-4 w-full py-2.5`}
         >
-          <PenSquare size={15} />
+          <PenSquare size={16} />
           写新文章
         </button>
 
         {/* 导航菜单 */}
-        <nav aria-label="后台导航" className="mt-5 space-y-1">
+        <nav aria-label="后台导航" className="mt-6 space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = tab === item.key;
@@ -345,13 +345,13 @@ function AdminWorkspace({
                     : "text-fg-muted hover:bg-ink-800/70 hover:text-fg"
                 }`}
               >
-                <span className="flex items-center gap-2.5">
+                <span className="flex items-center gap-3">
                   <Icon size={16} />
                   {item.label}
                 </span>
                 {item.badge != null && (
                   <span
-                    className={`rounded-full px-2 py-0.5 font-mono text-[11px] tabular-nums ${
+                    className={`rounded-full px-2 py-0.5 font-mono text-xs tabular-nums ${
                       item.badgeTone === "warn"
                         ? "admin-badge-warn"
                         : "bg-ink-800/80 text-fg-faint"
@@ -370,18 +370,18 @@ function AdminWorkspace({
       <div className="space-y-3 border-t border-ink-700/60 pt-4">
         <div className="admin-card rounded-xl p-3">
           <div className="flex items-center justify-between text-xs text-fg-muted">
-            <span className="inline-flex items-center gap-1.5">
-              <HardDrive size={13} className="admin-text-accent" />
+            <span className="inline-flex items-center gap-2">
+              <HardDrive size={14} className="admin-text-accent" />
               媒体存储
             </span>
-            <span className="font-mono text-[11px] tabular-nums text-fg-faint">
+            <span className="font-mono text-xs tabular-nums text-fg-faint">
               {storageUsage.files} 个
             </span>
           </div>
           <p className="mt-1 font-mono text-xs font-medium tabular-nums text-fg">
             {formatBytes(storageUsage.bytes)}
           </p>
-          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-ink-700/70">
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink-700/70">
             <div
               className="h-full rounded-full bg-gradient-to-r from-brand-500 to-glow-400"
               style={{ width: `${Math.max(storageUsage.bytes > 0 ? 4 : 0, storagePct)}%` }}
@@ -390,7 +390,7 @@ function AdminWorkspace({
         </div>
 
         <div className="px-1">
-          <p className="truncate font-mono text-[11px] text-fg-faint" title={userEmail}>
+          <p className="truncate font-mono text-xs text-fg-faint" title={userEmail}>
             {userEmail}
           </p>
         </div>
@@ -398,9 +398,9 @@ function AdminWorkspace({
         <div className="flex items-center justify-between gap-2">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-ink-600/80 px-2.5 py-1.5 text-xs text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg"
+            className="inline-flex items-center gap-2 rounded-lg border border-ink-600/80 px-2.5 py-1.5 text-xs text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
           >
-            <ExternalLink size={13} />
+            <ExternalLink size={14} />
             前台
           </Link>
           <div className="flex items-center gap-1">
@@ -410,7 +410,7 @@ function AdminWorkspace({
                 type="submit"
                 className="admin-text-danger inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-red-500/10"
               >
-                <LogOut size={13} />
+                <LogOut size={14} />
                 退出登录
               </button>
             </form>
@@ -485,9 +485,9 @@ function AdminWorkspace({
                 )}
                 <Link
                   href="/"
-                  className="inline-flex items-center gap-1 rounded-lg border border-ink-600/80 px-3 py-1.5 text-xs text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg lg:hidden"
+                  className="inline-flex items-center gap-1 rounded-lg border border-ink-600/80 px-3 py-1.5 text-xs text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg lg:hidden"
                 >
-                  <ExternalLink size={13} />
+                  <ExternalLink size={14} />
                   前台
                 </Link>
               </div>
@@ -521,7 +521,6 @@ function AdminWorkspace({
               onNewPost={openNewPost}
               onEditPost={handleEdit}
               onOpenInbox={openInbox}
-              onOpenShowcase={openShowcase}
             />
           )}
 
@@ -561,7 +560,7 @@ function AdminWorkspace({
           )}
 
           {tab === "showcase" && (
-            <div className="space-y-5">
+            <div className="space-y-6">
               {/* 分段开关：项目 / 技能 */}
               <div className="admin-panel inline-flex rounded-xl p-1">
                 <button
@@ -573,7 +572,7 @@ function AdminWorkspace({
                       : "text-fg-muted hover:text-fg"
                   }`}
                 >
-                  <FolderKanban size={15} />
+                  <FolderKanban size={16} />
                   项目管理
                 </button>
                 <button
@@ -585,7 +584,7 @@ function AdminWorkspace({
                       : "text-fg-muted hover:text-fg"
                   }`}
                 >
-                  <Sparkles size={15} />
+                  <Sparkles size={16} />
                   技能图谱
                 </button>
               </div>

@@ -88,7 +88,7 @@ export default function ProjectManager({ initialData }: { initialData: string })
               （共 {rows.length} 项 · 展示于 /projects）
             </span>
           </h2>
-          <p className="mt-0.5 text-xs text-fg-faint">
+          <p className="mt-1 text-xs text-fg-faint">
             点击条目展开编辑；每个项目独立保存，封面支持 16:9 裁剪调节。
           </p>
         </div>
@@ -98,19 +98,19 @@ export default function ProjectManager({ initialData }: { initialData: string })
           onClick={addRow}
           className={btnPrimaryCls}
         >
-          <Plus size={15} />
+          <Plus size={16} />
           添加项目
         </button>
       </div>
 
       {rows.length === 0 ? (
         <EmptyState
-          icon={<FolderKanban size={20} />}
+          icon={<FolderKanban size={18} />}
           title="还没有项目"
           description="点击右上角「添加项目」创建第一个作品展示卡片"
           action={
             <button type="button" onClick={addRow} className={btnPrimaryCls}>
-              <Plus size={15} />
+              <Plus size={16} />
               添加项目
             </button>
           }
@@ -245,7 +245,7 @@ function ProjectRow({
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center text-fg-faint">
-                <FolderKanban size={15} />
+                <FolderKanban size={16} />
               </div>
             )}
           </div>
@@ -256,17 +256,17 @@ function ProjectRow({
                 {data.name || `未命名项目 #${index + 1}`}
               </span>
               {data.year && (
-                <span className="font-mono text-[11px] text-fg-faint">
+                <span className="font-mono text-xs text-fg-faint">
                   {data.year}
                 </span>
               )}
               {!originalName && <StatusBadge tone="warn">未保存</StatusBadge>}
             </div>
-            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+            <div className="mt-1 flex flex-wrap items-center gap-2">
               {techList.map((t) => (
                 <span
                   key={t}
-                  className="rounded border border-ink-600/70 bg-ink-900/50 px-1.5 py-0.5 text-[10px] text-fg-muted"
+                  className="rounded border border-ink-600/70 bg-ink-900/50 px-1.5 py-0.5 text-xs text-fg-muted"
                 >
                   {t}
                 </span>
@@ -289,15 +289,15 @@ function ProjectRow({
               aria-label="访问项目"
               className="rounded-lg border border-ink-600/80 p-1.5 text-fg-faint transition-colors hover:text-fg"
             >
-              <ExternalLink size={13} />
+              <ExternalLink size={14} />
             </a>
           )}
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-lg border border-ink-600/80 px-2.5 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg"
+            className="inline-flex items-center gap-1 rounded-lg border border-ink-600/80 px-2.5 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
           >
-            {expanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+            {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             {expanded ? "收起" : "编辑"}
           </button>
 
@@ -308,7 +308,7 @@ function ProjectRow({
               onClick={() => setConfirmOpen(true)}
               className={btnDangerCls}
             >
-              <Trash2 size={13} />
+              <Trash2 size={14} />
               删除
             </button>
           ) : (
@@ -365,7 +365,7 @@ function ProjectRow({
             />
 
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-fg-muted">
+              <label className="mb-2 block text-xs font-medium text-fg-muted">
                 封面图（可选，URL 或本地上传）
               </label>
               <div className="flex gap-2">
@@ -386,7 +386,7 @@ function ProjectRow({
                   type="button"
                   disabled={coverPending}
                   onClick={() => coverRef.current?.click()}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-ink-600/80 px-3.5 py-2 text-xs font-medium text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg disabled:opacity-45"
+                  className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-ink-600/80 px-3.5 py-2 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg disabled:opacity-45"
                 >
                   {coverPending ? (
                     <Loader2 size={14} className="animate-spin" />
@@ -421,7 +421,7 @@ function ProjectRow({
                       }}
                     />
                   </div>
-                  <div className="flex-1 space-y-2.5">
+                  <div className="flex-1 space-y-3">
                     <label className="block text-xs text-fg-muted">
                       水平位置 <span className="font-mono">{pos.x}%</span>
                       <input

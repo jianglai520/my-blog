@@ -165,7 +165,7 @@ export default function SkillManager({ initialData }: { initialData: string }) {
               （共 {rows.length} 项 · 展示于 /skills）
             </span>
           </h2>
-          <p className="mt-0.5 text-xs text-fg-faint">
+          <p className="mt-1 text-xs text-fg-faint">
             点击技能行展开编辑；勾选「核心」会出现在前台顶部大卡片。
           </p>
         </div>
@@ -174,14 +174,14 @@ export default function SkillManager({ initialData }: { initialData: string }) {
           <button
             type="button"
             onClick={() => setShowPreview((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-ink-600/80 px-3 py-2 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
+            className="inline-flex items-center gap-2 rounded-lg border border-ink-600/80 px-3 py-2 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
           >
             {showPreview ? <EyeOff size={14} /> : <Eye size={14} />}
             {showPreview ? "关闭预览" : "实时预览"}
           </button>
 
           <button type="button" onClick={addRow} className={btnPrimaryCls}>
-            <Plus size={15} />
+            <Plus size={16} />
             添加技能
           </button>
         </div>
@@ -214,9 +214,9 @@ export default function SkillManager({ initialData }: { initialData: string }) {
                   className="rounded p-0.5 text-fg-faint transition-colors hover:text-fg disabled:cursor-not-allowed disabled:opacity-30"
                 >
                   {movingGroup === g.group ? (
-                    <Loader2 size={12} className="animate-spin" />
+                    <Loader2 size={14} className="animate-spin" />
                   ) : (
-                    <ChevronUp size={12} />
+                    <ChevronUp size={14} />
                   )}
                 </button>
                 <button
@@ -226,7 +226,7 @@ export default function SkillManager({ initialData }: { initialData: string }) {
                   onClick={() => handleMoveGroup(g.group, "down")}
                   className="rounded p-0.5 text-fg-faint transition-colors hover:text-fg disabled:cursor-not-allowed disabled:opacity-30"
                 >
-                  <ChevronDown size={12} />
+                  <ChevronDown size={14} />
                 </button>
               </span>
             ))}
@@ -239,18 +239,18 @@ export default function SkillManager({ initialData }: { initialData: string }) {
 
       {rows.length === 0 ? (
         <EmptyState
-          icon={<Sparkles size={20} />}
+          icon={<Sparkles size={18} />}
           title="还没有技能"
           description="点击右上角「添加技能」开始构建你的技术栈图谱"
           action={
             <button type="button" onClick={addRow} className={btnPrimaryCls}>
-              <Plus size={15} />
+              <Plus size={16} />
               添加技能
             </button>
           }
         />
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           {rows.map((row, idx) => (
             <SkillRowEditor
               key={row.key}
@@ -367,7 +367,7 @@ function SkillRowEditor({
               {data.featured && <StatusBadge tone="accent">核心</StatusBadge>}
               {!originalName && <StatusBadge tone="warn">未保存</StatusBadge>}
             </div>
-            <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-fg-faint">
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-fg-faint">
               <span className="font-mono">
                 {"★".repeat(data.level)}
                 {"☆".repeat(5 - data.level)} {LEVEL_LABELS[data.level]}
@@ -384,9 +384,9 @@ function SkillRowEditor({
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-lg border border-ink-600/80 px-2.5 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg"
+            className="inline-flex items-center gap-1 rounded-lg border border-ink-600/80 px-2.5 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
           >
-            {expanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+            {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             {expanded ? "收起" : "编辑"}
           </button>
 
@@ -397,7 +397,7 @@ function SkillRowEditor({
               onClick={() => setConfirmOpen(true)}
               className={btnDangerCls}
             >
-              <Trash2 size={13} />
+              <Trash2 size={14} />
               删除
             </button>
           ) : (
@@ -550,7 +550,7 @@ function SkillPreview({ skills }: { skills: SkillItem[] }) {
                 {group.items.length} 项
               </span>
             </div>
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               {group.items.map((skill, idx) => (
                 <div key={`${skill.group}-${skill.name}-${idx}`}>
                   <div className="mb-1 flex items-center justify-between gap-2 text-xs">
@@ -574,7 +574,7 @@ function SkillPreview({ skills }: { skills: SkillItem[] }) {
                     />
                   </div>
                   {skill.description && (
-                    <p className="mt-1 line-clamp-1 text-[11px] text-fg-faint">
+                    <p className="mt-1 line-clamp-1 text-xs text-fg-faint">
                       {skill.description}
                     </p>
                   )}
