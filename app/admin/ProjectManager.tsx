@@ -26,6 +26,7 @@ import {
 import {
   ConfirmDialog,
   EmptyState,
+  SectionHeader,
   StatusBadge,
   useAdminToast,
 } from "./ui";
@@ -80,28 +81,23 @@ export default function ProjectManager({ initialData }: { initialData: string })
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-fg">
+      <SectionHeader
+        title={
+          <>
             项目列表
             <span className="ml-2 font-mono text-xs font-normal text-fg-faint">
               （共 {rows.length} 项 · 展示于 /projects）
             </span>
-          </h2>
-          <p className="mt-1 text-xs text-fg-faint">
-            点击条目展开编辑；每个项目独立保存，封面支持 16:9 裁剪调节。
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={addRow}
-          className={btnPrimaryCls}
-        >
-          <Plus size={16} />
-          添加项目
-        </button>
-      </div>
+          </>
+        }
+        description="点击条目展开编辑；每个项目独立保存，封面支持 16:9 裁剪调节。"
+        actions={
+          <button type="button" onClick={addRow} className={btnPrimaryCls}>
+            <Plus size={16} />
+            添加项目
+          </button>
+        }
+      />
 
       {rows.length === 0 ? (
         <EmptyState
@@ -287,7 +283,7 @@ function ProjectRow({
               target="_blank"
               rel="noreferrer"
               aria-label="访问项目"
-              className="rounded-lg border border-ink-600/80 p-1.5 text-fg-faint transition-colors hover:text-fg"
+              className="rounded-lg border border-ink-600 p-1.5 text-fg-faint transition-colors hover:text-fg"
             >
               <ExternalLink size={14} />
             </a>
@@ -295,7 +291,7 @@ function ProjectRow({
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-lg border border-ink-600/80 px-2.5 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
+            className="inline-flex items-center gap-1 rounded-lg border border-ink-600 px-2.5 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
           >
             {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             {expanded ? "收起" : "编辑"}
@@ -315,7 +311,7 @@ function ProjectRow({
             <button
               type="button"
               onClick={onDeleted}
-              className="inline-flex items-center gap-1 rounded-lg border border-ink-600/80 px-2.5 py-1.5 text-xs text-fg-muted hover:text-fg"
+              className="inline-flex items-center gap-1 rounded-lg border border-ink-600 px-2.5 py-1.5 text-xs text-fg-muted hover:text-fg"
             >
               移除
             </button>
@@ -386,7 +382,7 @@ function ProjectRow({
                   type="button"
                   disabled={coverPending}
                   onClick={() => coverRef.current?.click()}
-                  className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-ink-600/80 px-3.5 py-2 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg disabled:opacity-45"
+                  className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-ink-600 px-3.5 py-2 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg disabled:opacity-45"
                 >
                   {coverPending ? (
                     <Loader2 size={14} className="animate-spin" />

@@ -191,3 +191,13 @@ Route (app)
 - **按钮**：主按钮已全部使用 `btnPrimaryCls` / `btnSecondaryCls`；仍有约 28 处紧凑次级按钮是内联 class（尺寸小于常量），留待第二轮抽 `btnSecondarySmCls`。
 
 验证：tsc、lint、125 单测、build 通过；`admin.spec.ts` 草稿创建/删除通过。
+
+### 第二轮：组件原语与表单区块收敛（2026-12-18）
+
+- 新增 `SectionHeader`（标题 + 说明 + 右侧操作，支持 h2/h3）与 `FormSection`（统一 `admin-panel`、圆角、内边距、头部）到 `app/admin/ui.tsx`。
+- 新增 `btnSecondarySmCls` 紧凑次级按钮常量；统一 `btnSecondaryCls` 的边框与 hover token。
+- `SettingsForm`：3 个区块（基本资料与头像 / 社交与站点信息 / 简历经历）改为 `FormSection`，头部与操作按钮通过 props 传入。
+- `ProjectManager` / `SkillManager`：顶部标题区改为 `SectionHeader`；技能「实时预览」按钮改用 `btnSecondarySmCls`。
+- `OverviewPanel` 编辑按钮改用 `btnSecondarySmCls`；后台范围内 `border-ink-600/80` 统一为 `border-ink-600`。
+- 验证：tsc、lint、125 单测、build 通过；临时 E2E 覆盖项目列表、技能列表、设置三个区块渲染与无控制台错误。
+- 剩余：PostList / PostForm / CommentManager / AdminClient 中仍有若干带差异的紧凑次级按钮（宽度、图标位置不同），后续按需继续替换或抽变体。

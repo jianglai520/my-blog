@@ -16,7 +16,7 @@ import {
 import type { Message } from "@/db/schema";
 import { formatBytes, formatDate, formatDateTime } from "@/lib/format";
 import type { VisitStats } from "@/lib/visits";
-import { btnPrimaryCls, btnSecondaryCls, type AdminComment, type AdminGuestbookMessage, type AdminPost, type AdminTab, type InboxSubTab } from "./shared";
+import { btnPrimaryCls, btnSecondaryCls, btnSecondarySmCls, type AdminComment, type AdminGuestbookMessage, type AdminPost, type AdminTab, type InboxSubTab } from "./shared";
 import { EmptyState, StatusBadge } from "./ui";
 
 type PendingInboxItem = {
@@ -274,7 +274,7 @@ export default function OverviewPanel({
                         type="button"
                         disabled={isEditingLoading}
                         onClick={() => onEditPost(post)}
-                        className="shrink-0 rounded-lg border border-ink-600/80 px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg disabled:opacity-50"
+                        className={`${btnSecondarySmCls} shrink-0`}
                       >
                         {isEditingLoading ? (
                           <Loader2 size={14} className="animate-spin" />

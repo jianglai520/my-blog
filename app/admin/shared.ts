@@ -15,7 +15,11 @@ export const btnPrimaryCls =
 
 /** 后台次级按钮样式 */
 export const btnSecondaryCls =
-  "inline-flex items-center justify-center gap-1.5 rounded-lg border border-ink-600/90 bg-ink-800/50 px-3.5 py-2 text-sm font-medium text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg disabled:cursor-not-allowed disabled:opacity-45";
+  "inline-flex items-center justify-center gap-1.5 rounded-lg border border-ink-600 bg-ink-800/50 px-3.5 py-2 text-sm font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg disabled:cursor-not-allowed disabled:opacity-45";
+
+/** 后台紧凑次级按钮（行内操作 / 工具条） */
+export const btnSecondarySmCls =
+  "inline-flex items-center gap-2 rounded-lg border border-ink-600 bg-ink-800/50 px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg disabled:cursor-not-allowed disabled:opacity-45";
 
 /** 后台危险操作按钮样式 */
 export const btnDangerCls =

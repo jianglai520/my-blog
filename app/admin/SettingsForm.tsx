@@ -30,7 +30,7 @@ import {
   compactInputCls,
   inputCls,
 } from "./shared";
-import { StatusBadge, useAdminToast } from "./ui";
+import { FormSection, StatusBadge, useAdminToast } from "./ui";
 
 const initialSettingsState: SettingsState = { message: "", success: false };
 
@@ -143,8 +143,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
       </div>
 
       {/* 区块一：基本资料与头像 */}
-      <section className="admin-panel space-y-6 rounded-2xl p-6">
-        <h3 className="text-sm font-semibold text-fg">基本资料与头像</h3>
+      <FormSection title="基本资料与头像">
 
         <div className="flex flex-col gap-4 rounded-xl border border-ink-700/60 bg-ink-800/35 p-4 sm:flex-row sm:items-center">
           <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-ink-600 bg-ink-900 text-fg-faint">
@@ -184,7 +183,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
                 type="button"
                 onClick={() => avatarInputRef.current?.click()}
                 disabled={avatarUploading}
-                className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-ink-600/80 px-3.5 py-2 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg disabled:opacity-45"
+                className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-ink-600 px-3.5 py-2 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg disabled:opacity-45"
               >
                 {avatarUploading ? (
                   <Loader2 size={14} className="animate-spin" />
@@ -244,11 +243,10 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
             className={`${inputCls} resize-y`}
           />
         </div>
-      </section>
+      </FormSection>
 
       {/* 区块二：社交、学校与备案 */}
-      <section className="admin-panel space-y-6 rounded-2xl p-6">
-        <h3 className="text-sm font-semibold text-fg">社交与站点信息</h3>
+      <FormSection title="社交与站点信息">
 
         <div className="grid gap-6 sm:grid-cols-2">
           <div>
@@ -322,23 +320,21 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
             />
           </div>
         </div>
-      </section>
+      </FormSection>
 
       {/* 区块三：在线简历经历 */}
       <input type="hidden" name="resume" value={serializeResume(resumeRows)} />
-      <section className="admin-panel space-y-4 rounded-2xl p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-semibold text-fg">
-              简历经历
-              <span className="ml-2 font-mono text-xs font-normal text-fg-faint">
-                （{resumeRows.length} 条 · /resume 展示）
-              </span>
-            </h3>
-            <p className="mt-1 text-xs text-fg-faint">
-              点击条目展开编辑；修改后请点击「保存设置」统一落库。
-            </p>
-          </div>
+      <FormSection
+        title={
+          <>
+            简历经历
+            <span className="ml-2 font-mono text-xs font-normal text-fg-faint">
+              （{resumeRows.length} 条 · /resume 展示）
+            </span>
+          </>
+        }
+        description="点击条目展开编辑；修改后请点击「保存设置」统一落库。"
+        actions={
           <button
             type="button"
             onClick={addResume}
@@ -346,7 +342,8 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
           >
             <Plus size={14} /> 添加经历
           </button>
-        </div>
+        }
+      >
 
         {resumeRows.length === 0 ? (
           <p className="admin-card rounded-xl py-6 text-center text-sm text-fg-faint">
@@ -386,7 +383,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
                       <button
                         type="button"
                         onClick={() => setExpandedResumeIdx(isOpen ? null : idx)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-ink-600/80 px-2.5 py-1 text-xs text-fg-muted hover:text-fg"
+                        className="inline-flex items-center gap-1 rounded-lg border border-ink-600 px-2.5 py-1 text-xs text-fg-muted hover:text-fg"
                       >
                         {isOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                         {isOpen ? "收起" : "编辑"}
@@ -449,7 +446,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
             })}
           </div>
         )}
-      </section>
+      </FormSection>
 
       {/* 底部提交状态提示 */}
       {state.message && (

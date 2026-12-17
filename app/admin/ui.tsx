@@ -10,6 +10,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -343,7 +344,7 @@ const TONE_CLASS: Record<BadgeTone, string> = {
   ok: "admin-badge-ok",
   warn: "admin-badge-warn",
   danger: "admin-badge-danger",
-  muted: "border border-ink-600/80 bg-ink-800/70 text-fg-muted",
+  muted: "border border-ink-600 bg-ink-800/70 text-fg-muted",
 };
 
 export function StatusBadge({
@@ -377,7 +378,7 @@ export function EmptyState({
 }) {
   return (
     <div className="admin-card flex flex-col items-center justify-center rounded-2xl px-6 py-12 text-center">
-      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-ink-600/80 bg-ink-900/60 text-fg-faint">
+      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-ink-600 bg-ink-900/60 text-fg-faint">
         {icon}
       </div>
       <p className="text-sm font-medium text-fg">{title}</p>
@@ -386,5 +387,71 @@ export function EmptyState({
       )}
       {action && <div className="mt-4">{action}</div>}
     </div>
+  );
+}
+
+/**
+ * 区块头部：标题 + 说明 + 右侧操作。
+ * 设置、项目、技能、收件箱等区块统一使用，避免每个文件各写一套标题结构。
+ */
+export function SectionHeader({
+  title,
+  description,
+  actions,
+  as = "h2",
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+  as?: "h2" | "h3";
+}) {
+  const Heading = as;
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0">
+        <Heading
+          className={
+            as === "h2"
+              ? "text-base font-semibold text-fg"
+              : "text-sm font-semibold text-fg"
+          }
+        >
+          {title}
+        </Heading>
+        {description && <p className="mt-1 text-xs text-fg-faint">{description}</p>}
+      </div>
+      {actions && (
+        <div className="flex flex-wrap items-center gap-2">{actions}</div>
+      )}
+    </div>
+  );
+}
+
+/** 表单区块：统一面板、圆角、内边距与头部 */
+export function FormSection({
+  title,
+  description,
+  actions,
+  children,
+  className = "",
+}: {
+  title?: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={`admin-panel space-y-4 rounded-2xl p-5 sm:p-6 ${className}`}>
+      {title && (
+        <SectionHeader
+          as="h3"
+          title={title}
+          description={description}
+          actions={actions}
+        />
+      )}
+      {children}
+    </section>
   );
 }

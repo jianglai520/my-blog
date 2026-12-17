@@ -353,7 +353,7 @@ export default function PostForm({
             <button
               type="button"
               onClick={onCancel}
-              className="inline-flex items-center gap-2 rounded-lg border border-ink-600/80 px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
+              className="inline-flex items-center gap-2 rounded-lg border border-ink-600 px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
             >
               <ArrowLeft size={14} />
               返回列表
@@ -392,7 +392,7 @@ export default function PostForm({
               href={previewPath}
               target="_blank"
               rel="noreferrer"
-              className="hidden items-center gap-1 rounded-lg border border-ink-600/80 px-2.5 py-1.5 text-xs text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg sm:inline-flex"
+              className="hidden items-center gap-1 rounded-lg border border-ink-600 px-2.5 py-1.5 text-xs text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg sm:inline-flex"
             >
               <Eye size={14} />
               查看
@@ -403,7 +403,7 @@ export default function PostForm({
             type="button"
             onClick={() => setShowMeta((v) => !v)}
             aria-expanded={showMeta}
-            className="inline-flex items-center gap-2 rounded-lg border border-ink-600/80 px-2.5 py-1.5 text-xs text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
+            className="inline-flex items-center gap-2 rounded-lg border border-ink-600 px-2.5 py-1.5 text-xs text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
           >
             {showMeta ? <PanelRightClose size={14} /> : <PanelRightOpen size={14} />}
             <span className="hidden sm:inline">文章属性</span>
@@ -647,7 +647,7 @@ export default function PostForm({
                 disabled={coverPending}
                 onClick={() => coverRef.current?.click()}
                 title="本地上传封面"
-                className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-ink-600/80 px-3 py-2 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg disabled:opacity-45"
+                className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-ink-600 px-3 py-2 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg disabled:opacity-45"
               >
                 {coverPending ? (
                   <Loader2 size={14} className="animate-spin" />

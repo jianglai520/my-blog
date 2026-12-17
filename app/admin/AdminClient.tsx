@@ -398,7 +398,7 @@ function AdminWorkspace({
         <div className="flex items-center justify-between gap-2">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 rounded-lg border border-ink-600/80 px-2.5 py-1.5 text-xs text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
+            className="inline-flex items-center gap-2 rounded-lg border border-ink-600 px-2.5 py-1.5 text-xs text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
           >
             <ExternalLink size={14} />
             前台
@@ -457,7 +457,7 @@ function AdminWorkspace({
                   type="button"
                   onClick={() => setMobileNavOpen(true)}
                   aria-label="打开导航菜单"
-                  className="rounded-lg border border-ink-600/80 p-2 text-fg-muted hover:text-fg lg:hidden"
+                  className="rounded-lg border border-ink-600 p-2 text-fg-muted hover:text-fg lg:hidden"
                 >
                   <Menu size={18} />
                 </button>
@@ -485,7 +485,7 @@ function AdminWorkspace({
                 )}
                 <Link
                   href="/"
-                  className="inline-flex items-center gap-1 rounded-lg border border-ink-600/80 px-3 py-1.5 text-xs text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg lg:hidden"
+                  className="inline-flex items-center gap-1 rounded-lg border border-ink-600 px-3 py-1.5 text-xs text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg lg:hidden"
                 >
                   <ExternalLink size={14} />
                   前台

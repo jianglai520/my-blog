@@ -138,3 +138,4 @@ node scripts/optimize-storage-images.mjs --apply   # 备份原图后覆盖压缩
 - 每次功能或修复后，同步更新对应文档（工程化可交付）
 - **后台数据按需加载**：后台首屏只传`getAdminPendingInbox()`的待处理样本与 `AdminCounts`（含 `pendingComments` / `pendingGuestbook`）；完整收件箱由 Server Action `loadAdminInbox()` 在进入收件箱时加载。概览实时指标用 `getAdminLiveMetrics()`，不要改回公开页的 24h 缓存
 - **后台视觉 token**：正文只用 `text-xs`(12) / `text-sm`(14) / `text-base`(16)，图标只用 `size={14/16/18}`；面板用 `admin-panel`，列表项用分隔线不再套卡片；新增组件优先复用 `shared.ts` 的按钮常量与 `ui.tsx` 的 `EmptyState` / `StatusBadge`
+- **后台表单原语**：新区块用 `ui.tsx` 的 `SectionHeader`（标题/说明/操作）与 `FormSection`（面板 + 内边距 + 头部）；紧凑次级按钮用 `shared.ts` 的 `btnSecondarySmCls`，不要继续手写 border-ink + px/py 组合

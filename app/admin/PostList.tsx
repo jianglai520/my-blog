@@ -243,7 +243,7 @@ export default function PostList({
         <div className="flex flex-wrap items-center gap-2">
           {selectMode ? (
             <>
-              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-ink-600/80 px-3 py-1.5 text-xs text-fg-muted">
+              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-ink-600 px-3 py-1.5 text-xs text-fg-muted">
                 <input
                   type="checkbox"
                   checked={allSelected}
@@ -267,7 +267,7 @@ export default function PostList({
               <button
                 type="button"
                 onClick={exitSelectMode}
-                className="rounded-lg border border-ink-600/80 px-3 py-1.5 text-xs text-fg-muted transition-colors hover:text-fg"
+                className="rounded-lg border border-ink-600 px-3 py-1.5 text-xs text-fg-muted transition-colors hover:text-fg"
               >
                 完成
               </button>
@@ -277,7 +277,7 @@ export default function PostList({
               <button
                 type="button"
                 onClick={() => setSelectMode(true)}
-                className="inline-flex items-center gap-2 rounded-lg border border-ink-600/80 px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
+                className="inline-flex items-center gap-2 rounded-lg border border-ink-600 px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
               >
                 <CheckSquare size={14} />
                 多选
@@ -311,7 +311,7 @@ export default function PostList({
                 setQuery("");
                 setFilter("all");
               }}
-              className="rounded-lg border border-ink-600/80 px-3 py-1.5 text-xs text-fg-muted hover:text-fg"
+              className="rounded-lg border border-ink-600 px-3 py-1.5 text-xs text-fg-muted hover:text-fg"
             >
               重置筛选
             </button>
@@ -388,7 +388,7 @@ export default function PostList({
                     className={
                       isPinned
                         ? "admin-badge-accent inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-85 disabled:opacity-50"
-                        : "inline-flex items-center gap-2 rounded-lg border border-ink-600/80 px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg disabled:opacity-50"
+                        : "inline-flex items-center gap-2 rounded-lg border border-ink-600 px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg disabled:opacity-50"
                     }
                   >
                     {isPinPending ? (

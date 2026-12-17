@@ -30,12 +30,14 @@ import {
 import {
   btnDangerCls,
   btnPrimaryCls,
+  btnSecondarySmCls,
   cleanActionMessage,
   compactInputCls,
 } from "./shared";
 import {
   ConfirmDialog,
   EmptyState,
+  SectionHeader,
   StatusBadge,
   useAdminToast,
 } from "./ui";
@@ -157,35 +159,33 @@ export default function SkillManager({ initialData }: { initialData: string }) {
   return (
     <div className="space-y-4">
       {/* 头部工具条 */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-fg">
+      <SectionHeader
+        title={
+          <>
             技能列表
             <span className="ml-2 font-mono text-xs font-normal text-fg-faint">
               （共 {rows.length} 项 · 展示于 /skills）
             </span>
-          </h2>
-          <p className="mt-1 text-xs text-fg-faint">
-            点击技能行展开编辑；勾选「核心」会出现在前台顶部大卡片。
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowPreview((v) => !v)}
-            className="inline-flex items-center gap-2 rounded-lg border border-ink-600/80 px-3 py-2 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
-          >
-            {showPreview ? <EyeOff size={14} /> : <Eye size={14} />}
-            {showPreview ? "关闭预览" : "实时预览"}
-          </button>
-
-          <button type="button" onClick={addRow} className={btnPrimaryCls}>
-            <Plus size={16} />
-            添加技能
-          </button>
-        </div>
-      </div>
+          </>
+        }
+        description="点击技能行展开编辑；勾选「核心」会出现在前台顶部大卡片。"
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => setShowPreview((v) => !v)}
+              className={btnSecondarySmCls}
+            >
+              {showPreview ? <EyeOff size={14} /> : <Eye size={14} />}
+              {showPreview ? "关闭预览" : "实时预览"}
+            </button>
+            <button type="button" onClick={addRow} className={btnPrimaryCls}>
+              <Plus size={16} />
+              添加技能
+            </button>
+          </>
+        }
+      />
 
       {hasUnsaved && (
         <p className="admin-text-warn text-xs">
@@ -203,7 +203,7 @@ export default function SkillManager({ initialData }: { initialData: string }) {
             {groups.map((g, i) => (
               <span
                 key={g.group}
-                className="inline-flex items-center gap-1 rounded-full border border-ink-600/80 bg-ink-900/55 px-2.5 py-1 text-xs text-fg-muted"
+                className="inline-flex items-center gap-1 rounded-full border border-ink-600 bg-ink-900/55 px-2.5 py-1 text-xs text-fg-muted"
               >
                 {g.group}
                 <button
@@ -384,7 +384,7 @@ function SkillRowEditor({
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-lg border border-ink-600/80 px-2.5 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
+            className="inline-flex items-center gap-1 rounded-lg border border-ink-600 px-2.5 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
           >
             {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             {expanded ? "收起" : "编辑"}
@@ -404,7 +404,7 @@ function SkillRowEditor({
             <button
               type="button"
               onClick={onDeleted}
-              className="inline-flex items-center gap-1 rounded-lg border border-ink-600/80 px-2.5 py-1.5 text-xs text-fg-muted hover:text-fg"
+              className="inline-flex items-center gap-1 rounded-lg border border-ink-600 px-2.5 py-1.5 text-xs text-fg-muted hover:text-fg"
             >
               移除
             </button>
