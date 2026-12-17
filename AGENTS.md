@@ -141,3 +141,4 @@ node scripts/optimize-storage-images.mjs --apply   # 备份原图后覆盖压缩
 - **后台视觉 token**：正文只用 `text-xs`(12) / `text-sm`(14) / `text-base`(16)，图标只用 `size={14/16/18}`；面板用 `admin-panel`，列表项用分隔线不再套卡片；新增组件优先复用 `shared.ts` 的按钮常量与 `ui.tsx` 的 `EmptyState` / `StatusBadge`
 - **后台表单原语**：新区块用 `ui.tsx` 的 `SectionHeader`（标题/说明/操作）与 `FormSection`（面板 + 内边距 + 头部）；紧凑次级按钮用 `shared.ts` 的 `btnSecondarySmCls`，不要继续手写 border-ink + px/py 组合
 - **后台行内操作**：紧凑次级按钮统一 `btnSecondarySmCls`；删除统一用 `ConfirmDeleteButton`（Icon + 文案，不做 hover-only），需要批量操作时复用 `ConfirmDialog`
+- **AI 索引任务**：`scripts/index-posts.mjs --incremental` 处理 `index_status in ('pending','failed')`；失败会自动重试。GitHub Actions 使用仓库 Secrets 的 `EMBEDDING_API_KEY`（与 Vercel 环境变量是两套，换 key 时必须两边都更新）

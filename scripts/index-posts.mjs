@@ -1,7 +1,7 @@
 // 文章向量索引同步脚本（发布异步化的配套任务）
 // 用法：
 //   node scripts/index-posts.mjs            全量重建（遍历所有已发布文章）
-//   node scripts/index-posts.mjs --incremental  增量：只处理 index_status='pending' 的文章，完成后标 done
+//   node scripts/index-posts.mjs --incremental  增量：处理 index_status='pending' 或 'failed' 的文章（失败可自动重试），完成后标 done
 // 需要 EMBEDDING_API_KEY 环境变量或 .env.local
 import postgres from "postgres";
 import { readFileSync } from "node:fs";
@@ -72,13 +72,13 @@ async function embedTexts(texts) {
 const sql = postgres(DATABASE_URL, { max: 1, connect_timeout: 15 });
 
 try {
-  // 增量模式只处理 pending 文章；全量模式处理所有已发布
+  // 增量模式处理 pending 与 failed 文章（失败自动重试）；全量模式处理所有已发布
   const posts = INCREMENTAL
-    ? await sql`select id, title, content from posts where status = 'published' and index_status = 'pending' order by id`
+    ? await sql`select id, title, content from posts where status = 'published' and index_status in ('pending', 'failed') order by id`
     : await sql`select id, title, content from posts where status = 'published' order by id`;
   console.log(
     INCREMENTAL
-      ? `增量模式：共 ${posts.length} 篇待索引文章`
+      ? `增量模式：共 ${posts.length} 篇待索引/待重试文章`
       : `共 ${posts.length} 篇已发布文章，开始索引…`,
   );
 
@@ -117,6 +117,12 @@ try {
       failed++;
       console.error(`  ❌ [${post.id}] ${post.title.slice(0, 30)}: ${e.message}`);
     }
+  }
+
+  if (failed > 0) {
+    console.log(`::warning::${failed} 篇文章索引失败（已标记 failed，下次增量会重试）`);
+    // 全部失败通常是密钥/网络问题：让 workflow 显示为失败以便发现
+    if (success === 0) process.exitCode = 1;
   }
 
   const [count] = await sql`select count(*)::int as n from article_chunks`;
