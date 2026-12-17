@@ -1,12 +1,34 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useActionState } from "react";
-import { Loader2, ImagePlus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  FolderKanban,
+  ImagePlus,
+  Loader2,
+  Plus,
+  Save,
+  Trash2,
+} from "lucide-react";
 import { saveProject, deleteProject, type ProjectState } from "@/app/actions/projects";
-import { parseProjects, type ProjectItem } from "@/lib/projects";
+import { parseProjects, splitTech, type ProjectItem } from "@/lib/projects";
 import { uploadImageToStorage } from "@/lib/browser/upload";
-import { inputCls } from "./shared";
+import {
+  btnDangerCls,
+  btnPrimaryCls,
+  cleanActionMessage,
+  compactInputCls,
+} from "./shared";
+import {
+  ConfirmDialog,
+  EmptyState,
+  StatusBadge,
+  useAdminToast,
+} from "./ui";
 
 const initial: ProjectState = { message: "", success: false };
 
@@ -34,7 +56,7 @@ type Row = {
 };
 
 /**
- * 项目管理：每个项目独立卡片、独立保存/删除（互不影响）。
+ * 项目管理：摘要折叠卡片（点击展开编辑，新增项目默认展开），每个项目独立保存/删除。
  */
 export default function ProjectManager({ initialData }: { initialData: string }) {
   const [rows, setRows] = useState<Row[]>(() =>
@@ -42,7 +64,7 @@ export default function ProjectManager({ initialData }: { initialData: string })
       key: `existing-${i}-${p.name}`,
       originalName: p.name,
       data: p,
-    }))
+    })),
   );
 
   function addRow() {
@@ -58,32 +80,58 @@ export default function ProjectManager({ initialData }: { initialData: string })
 
   return (
     <div className="space-y-4">
-      {rows.length === 0 && (
-        <p className="py-4 text-center text-sm text-fg-muted">
-          还没有项目，点下方「添加项目」开始。
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold text-fg">
+            项目列表
+            <span className="ml-2 font-mono text-xs font-normal text-fg-faint">
+              （共 {rows.length} 项 · 展示于 /projects）
+            </span>
+          </h2>
+          <p className="mt-0.5 text-xs text-fg-faint">
+            点击条目展开编辑；每个项目独立保存，封面支持 16:9 裁剪调节。
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={addRow}
+          className={btnPrimaryCls}
+        >
+          <Plus size={15} />
+          添加项目
+        </button>
+      </div>
+
+      {rows.length === 0 ? (
+        <EmptyState
+          icon={<FolderKanban size={20} />}
+          title="还没有项目"
+          description="点击右上角「添加项目」创建第一个作品展示卡片"
+          action={
+            <button type="button" onClick={addRow} className={btnPrimaryCls}>
+              <Plus size={15} />
+              添加项目
+            </button>
+          }
+        />
+      ) : (
+        <div className="space-y-3">
+          {rows.map((row, idx) => (
+            <ProjectRow
+              key={row.key}
+              row={row}
+              index={idx}
+              onDeleted={() => removeRow(row.key)}
+            />
+          ))}
+        </div>
       )}
-
-      {rows.map((row, idx) => (
-        <ProjectRow key={row.key} row={row} index={idx} onDeleted={() => removeRow(row.key)} />
-      ))}
-
-      <button
-        type="button"
-        onClick={addRow}
-        className="rounded-lg border border-brand-400/30 px-4 py-2 text-sm text-brand-300 transition-colors hover:bg-brand-400/10"
-      >
-        ➕ 添加项目
-      </button>
-
-      <p className="text-xs text-fg-faint">
-        每个项目独立保存；封面可本地上传（≤5MB）或粘贴 URL；链接以 https:// 开头。
-      </p>
     </div>
   );
 }
 
-/** 单个项目卡片：自己的表单、保存状态、删除动作、封面上传 */
+/** 单个项目卡片：默认折叠摘要，新增或点击时展开编辑 */
 function ProjectRow({
   row,
   index,
@@ -93,40 +141,55 @@ function ProjectRow({
   index: number;
   onDeleted: () => void;
 }) {
+  const router = useRouter();
+  const toast = useAdminToast();
   const [data, setData] = useState<ProjectItem>(row.data);
   const [originalName, setOriginalName] = useState(row.originalName);
+  const [expanded, setExpanded] = useState(!row.originalName);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const [state, saveAction, pending] = useActionState<ProjectState, FormData>(
     saveProject,
-    initial
+    initial,
   );
-  const [delState, delAction, delPending] = useActionState<ProjectState, FormData>(
-    deleteProject,
-    initial
-  );
+  const [delPending, startDelete] = useTransition();
 
-  // 封面本地上传（每行独立）
   const coverRef = useRef<HTMLInputElement>(null);
   const [coverPending, setCoverPending] = useState(false);
   const [coverMsg, setCoverMsg] = useState<{ text: string; ok: boolean } | null>(null);
 
-  // 保存成功后，把定位键更新为新名称（支持改名后继续保存）
-  const prevSuccess = useRef(false);
+  const lastHandled = useRef<ProjectState | null>(null);
   useEffect(() => {
-    if (state.success && !prevSuccess.current) {
-      setOriginalName(data.name);
+    if (!state.message || state === lastHandled.current) return;
+    lastHandled.current = state;
+    if (state.success) {
+      queueMicrotask(() => setOriginalName(data.name));
+      toast.push(cleanActionMessage(state.message), "success");
+      router.refresh();
+    } else {
+      toast.push(cleanActionMessage(state.message), "error");
     }
-    prevSuccess.current = state.success;
-  }, [state.success, data.name]);
+  }, [state, data.name, toast, router]);
 
-  // 删除成功后，从父列表移除（只执行一次）
-  const deletedRef = useRef(false);
-  useEffect(() => {
-    if (delState.success && !deletedRef.current) {
-      deletedRef.current = true;
-      onDeleted();
-    }
-  }, [delState.success, onDeleted]);
+  function handleConfirmDelete() {
+    startDelete(async () => {
+      try {
+        const fd = new FormData();
+        fd.set("name", originalName);
+        const res = await deleteProject(initial, fd);
+        if (res.success) {
+          setConfirmOpen(false);
+          toast.push(cleanActionMessage(res.message), "success");
+          onDeleted();
+          router.refresh();
+        } else {
+          toast.push(cleanActionMessage(res.message), "error");
+        }
+      } catch {
+        toast.push("删除失败，请稍后重试", "error");
+      }
+    });
+  }
 
   function update<K extends keyof ProjectItem>(field: K, value: string) {
     setData((d) => ({ ...d, [field]: value }));
@@ -142,14 +205,16 @@ function ProjectRow({
       const res = await uploadImageToStorage(file, `projects/${date}`);
       if (res.success && res.url) {
         update("cover", res.url);
+        toast.push("项目封面上传成功", "success");
+      } else if (res.message) {
+        toast.push(cleanActionMessage(res.message), "error");
       }
       setCoverMsg({ text: res.message, ok: res.success });
     } catch (err) {
       console.error("项目封面上传异常:", err);
-      setCoverMsg({
-        text: `❌ 上传失败：${err instanceof Error ? err.message : "未知错误"}`,
-        ok: false,
-      });
+      const text = `上传失败：${err instanceof Error ? err.message : "未知错误"}`;
+      setCoverMsg({ text, ok: false });
+      toast.push(text, "error");
     } finally {
       setCoverPending(false);
       e.target.value = "";
@@ -157,193 +222,280 @@ function ProjectRow({
   }
 
   const pos = parsePos(data.coverPosition);
+  const techList = splitTech(data.tech).slice(0, 4);
 
   return (
-    <div className="rounded-xl border border-ink-700/60 bg-ink-800/40 p-4">
-      {/* 头部：序号 + 删除 */}
-      <div className="mb-3 flex items-center justify-between">
-        <span className="text-sm font-medium text-fg-muted">
-          项目 #{index + 1}
-          {!originalName && <span className="ml-2 text-xs text-brand-400">（未保存）</span>}
-        </span>
-
-        {originalName ? (
-          <form
-            action={delAction}
-            onSubmit={(e) => {
-              if (!confirm(`确定删除项目「${originalName}」？`)) e.preventDefault();
-            }}
-          >
-            <input type="hidden" name="name" value={originalName} />
-            <button
-              type="submit"
-              disabled={delPending}
-              className="rounded-lg border border-red-400/30 px-2.5 py-1 text-sm text-red-400 transition-colors hover:bg-red-400/10 disabled:opacity-40"
-            >
-              {delPending ? "删除中…" : "✕ 删除"}
-            </button>
-          </form>
-        ) : (
-          <button
-            type="button"
-            onClick={onDeleted}
-            className="rounded-lg border border-ink-600 px-2.5 py-1 text-sm text-fg-muted transition-colors hover:border-red-400/30 hover:text-red-400"
-          >
-            ✕ 移除
-          </button>
-        )}
-      </div>
-
-      {/* 保存表单 */}
-      <form action={saveAction} className="space-y-3">
-        <input type="hidden" name="originalName" value={originalName} />
-        <input type="hidden" name="project" value={JSON.stringify(data)} />
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <input
-            value={data.name}
-            onChange={(e) => update("name", e.target.value)}
-            placeholder="项目名称（如：我的博客）"
-            className={`${inputCls} px-3 py-2`}
-          />
-          <input
-            value={data.year}
-            onChange={(e) => update("year", e.target.value)}
-            placeholder="年份（如 2026）"
-            className={`${inputCls} px-3 py-2`}
-          />
-          <input
-            value={data.tech}
-            onChange={(e) => update("tech", e.target.value)}
-            placeholder="技术栈（逗号分隔，如 Next.js, TypeScript）"
-            className={`${inputCls} px-3 py-2 sm:col-span-2`}
-          />
-          <input
-            value={data.link}
-            onChange={(e) => update("link", e.target.value)}
-            placeholder="项目链接（可选，如 https://jianglai520.com）"
-            className={`${inputCls} px-3 py-2`}
-          />
-          <input
-            value={data.github}
-            onChange={(e) => update("github", e.target.value)}
-            placeholder="GitHub 仓库（可选）"
-            className={`${inputCls} px-3 py-2`}
-          />
-
-          {/* 封面 */}
-          <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs text-fg-muted">
-              封面图（可选，URL 或本地上传）
-            </label>
-            <div className="flex gap-2">
-              <input
-                value={data.cover}
-                onChange={(e) => update("cover", e.target.value)}
-                placeholder="粘贴图片 URL，或点右侧「本地上传」"
-                className={`${inputCls} px-3 py-2`}
+    <div className="admin-card overflow-hidden rounded-xl transition-colors">
+      {/* 紧凑摘要头部 */}
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+        >
+          <div className="h-10 w-16 shrink-0 overflow-hidden rounded-lg border border-ink-600/70 bg-ink-900/60">
+            {data.cover ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={data.cover}
+                alt={data.name || "项目封面"}
+                style={{ objectPosition: data.coverPosition || "50% 50%" }}
+                className="h-full w-full object-cover"
               />
-              <input
-                ref={coverRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif"
-                className="hidden"
-                onChange={handleCoverFile}
-              />
-              <button
-                type="button"
-                disabled={coverPending}
-                onClick={() => coverRef.current?.click()}
-                className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-ink-600 px-4 py-2 text-sm font-medium text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {coverPending ? (
-                  <Loader2 size={15} className="animate-spin" />
-                ) : (
-                  <ImagePlus size={15} />
-                )}
-                {coverPending ? "上传中…" : "本地上传"}
-              </button>
-            </div>
-
-            {coverMsg && (
-              <p className={`mt-1 text-xs ${coverMsg.ok ? "text-emerald-400" : "text-red-400"}`}>
-                {coverMsg.text}
-              </p>
-            )}
-
-            {/* 发布后卡片封面效果预览（16:9 裁剪，滑块调整显示区域） */}
-            {data.cover && (
-              <div className="mt-2">
-                <p className="mb-1 text-xs text-fg-faint">
-                  发布后卡片封面效果（16:9 裁剪，滑块调整显示区域）
-                </p>
-                <div className="aspect-[16/9] w-full max-w-sm overflow-hidden rounded-lg border border-ink-600">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={data.cover}
-                    alt={`${data.name || "项目"} 封面预览`}
-                    style={{ objectPosition: data.coverPosition || "50% 50%" }}
-                    className="h-full w-full object-cover"
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none";
-                    }}
-                  />
-                </div>
-                <div className="mt-2 grid max-w-sm gap-3 sm:grid-cols-2">
-                  <label className="block text-xs text-fg-muted">
-                    水平位置 {pos.x}%
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={pos.x}
-                      onChange={(e) => update("coverPosition", `${e.target.value}% ${pos.y}%`)}
-                      className="mt-1 w-full accent-brand-500"
-                    />
-                  </label>
-                  <label className="block text-xs text-fg-muted">
-                    垂直位置 {pos.y}%
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={pos.y}
-                      onChange={(e) => update("coverPosition", `${pos.x}% ${e.target.value}%`)}
-                      className="mt-1 w-full accent-brand-500"
-                    />
-                  </label>
-                </div>
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-fg-faint">
+                <FolderKanban size={15} />
               </div>
             )}
           </div>
 
-          <textarea
-            value={data.description}
-            onChange={(e) => update("description", e.target.value)}
-            placeholder="项目简介"
-            rows={2}
-            className={`${inputCls} resize-y px-3 py-2 sm:col-span-2`}
-          />
-        </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="truncate text-sm font-semibold text-fg">
+                {data.name || `未命名项目 #${index + 1}`}
+              </span>
+              {data.year && (
+                <span className="font-mono text-[11px] text-fg-faint">
+                  {data.year}
+                </span>
+              )}
+              {!originalName && <StatusBadge tone="warn">未保存</StatusBadge>}
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              {techList.map((t) => (
+                <span
+                  key={t}
+                  className="rounded border border-ink-600/70 bg-ink-900/50 px-1.5 py-0.5 text-[10px] text-fg-muted"
+                >
+                  {t}
+                </span>
+              ))}
+              {!techList.length && data.description && (
+                <span className="line-clamp-1 text-xs text-fg-faint">
+                  {data.description}
+                </span>
+              )}
+            </div>
+          </div>
+        </button>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="submit"
-            disabled={pending || coverPending}
-            className="rounded-lg bg-gradient-to-r from-brand-600 to-brand-500 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:from-brand-500 hover:to-glow-400 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {pending ? "保存中…" : "💾 保存此项目"}
-          </button>
-          {state.message && (
-            <span className={`text-sm ${state.success ? "text-emerald-400" : "text-red-400"}`}>
-              {state.message}
-            </span>
+        <div className="flex shrink-0 items-center gap-2">
+          {data.link && (
+            <a
+              href={data.link}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="访问项目"
+              className="rounded-lg border border-ink-600/80 p-1.5 text-fg-faint transition-colors hover:text-fg"
+            >
+              <ExternalLink size={13} />
+            </a>
           )}
-          {delState.message && !delState.success && (
-            <span className="text-sm text-red-400">{delState.message}</span>
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            className="inline-flex items-center gap-1 rounded-lg border border-ink-600/80 px-2.5 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg"
+          >
+            {expanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+            {expanded ? "收起" : "编辑"}
+          </button>
+
+          {originalName ? (
+            <button
+              type="button"
+              disabled={delPending}
+              onClick={() => setConfirmOpen(true)}
+              className={btnDangerCls}
+            >
+              <Trash2 size={13} />
+              删除
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onDeleted}
+              className="inline-flex items-center gap-1 rounded-lg border border-ink-600/80 px-2.5 py-1.5 text-xs text-fg-muted hover:text-fg"
+            >
+              移除
+            </button>
           )}
         </div>
-      </form>
+      </div>
+
+      {/* 展开编辑表单 */}
+      {expanded && (
+        <form
+          action={saveAction}
+          className="space-y-4 border-t border-ink-700/60 bg-ink-900/35 p-4"
+        >
+          <input type="hidden" name="originalName" value={originalName} />
+          <input type="hidden" name="project" value={JSON.stringify(data)} />
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input
+              value={data.name}
+              onChange={(e) => update("name", e.target.value)}
+              placeholder="项目名称（如：我的博客）"
+              className={compactInputCls}
+            />
+            <input
+              value={data.year}
+              onChange={(e) => update("year", e.target.value)}
+              placeholder="年份（如 2026）"
+              className={compactInputCls}
+            />
+            <input
+              value={data.tech}
+              onChange={(e) => update("tech", e.target.value)}
+              placeholder="技术栈（逗号分隔，如 Next.js, TypeScript）"
+              className={`${compactInputCls} sm:col-span-2`}
+            />
+            <input
+              value={data.link}
+              onChange={(e) => update("link", e.target.value)}
+              placeholder="项目链接（可选，如 https://jianglai520.com）"
+              className={compactInputCls}
+            />
+            <input
+              value={data.github}
+              onChange={(e) => update("github", e.target.value)}
+              placeholder="GitHub 仓库（可选）"
+              className={compactInputCls}
+            />
+
+            <div className="sm:col-span-2">
+              <label className="mb-1.5 block text-xs font-medium text-fg-muted">
+                封面图（可选，URL 或本地上传）
+              </label>
+              <div className="flex gap-2">
+                <input
+                  value={data.cover}
+                  onChange={(e) => update("cover", e.target.value)}
+                  placeholder="粘贴图片 URL，或点右侧「上传」"
+                  className={compactInputCls}
+                />
+                <input
+                  ref={coverRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  className="hidden"
+                  onChange={handleCoverFile}
+                />
+                <button
+                  type="button"
+                  disabled={coverPending}
+                  onClick={() => coverRef.current?.click()}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-ink-600/80 px-3.5 py-2 text-xs font-medium text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg disabled:opacity-45"
+                >
+                  {coverPending ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <ImagePlus size={14} />
+                  )}
+                  {coverPending ? "上传中…" : "上传"}
+                </button>
+              </div>
+
+              {coverMsg && (
+                <p
+                  className={`mt-1 text-xs ${
+                    coverMsg.ok ? "admin-text-ok" : "admin-text-danger"
+                  }`}
+                >
+                  {cleanActionMessage(coverMsg.text)}
+                </p>
+              )}
+
+              {data.cover && (
+                <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <div className="aspect-[16/9] w-full max-w-xs overflow-hidden rounded-lg border border-ink-600">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={data.cover}
+                      alt={`${data.name || "项目"} 封面预览`}
+                      style={{ objectPosition: data.coverPosition || "50% 50%" }}
+                      className="h-full w-full object-cover"
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none";
+                      }}
+                    />
+                  </div>
+                  <div className="flex-1 space-y-2.5">
+                    <label className="block text-xs text-fg-muted">
+                      水平位置 <span className="font-mono">{pos.x}%</span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={pos.x}
+                        onChange={(e) =>
+                          update("coverPosition", `${e.target.value}% ${pos.y}%`)
+                        }
+                        className="mt-1 w-full accent-brand-500"
+                      />
+                    </label>
+                    <label className="block text-xs text-fg-muted">
+                      垂直位置 <span className="font-mono">{pos.y}%</span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={pos.y}
+                        onChange={(e) =>
+                          update("coverPosition", `${pos.x}% ${e.target.value}%`)
+                        }
+                        className="mt-1 w-full accent-brand-500"
+                      />
+                    </label>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <textarea
+              value={data.description}
+              onChange={(e) => update("description", e.target.value)}
+              placeholder="项目简介"
+              rows={2}
+              className={`${compactInputCls} resize-y sm:col-span-2`}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              disabled={pending || coverPending}
+              className={btnPrimaryCls}
+            >
+              {pending ? (
+                <Loader2 size={14} className="animate-spin" />
+              ) : (
+                <Save size={14} />
+              )}
+              {pending ? "保存中…" : "保存此项目"}
+            </button>
+            {state.message && (
+              <span
+                className={`text-xs ${
+                  state.success ? "admin-text-ok" : "admin-text-danger"
+                }`}
+              >
+                {cleanActionMessage(state.message)}
+              </span>
+            )}
+          </div>
+        </form>
+      )}
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title={`删除项目「${originalName}」？`}
+        description="删除后将从 /projects 页面移除，无法恢复。"
+        pending={delPending}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </div>
   );
 }

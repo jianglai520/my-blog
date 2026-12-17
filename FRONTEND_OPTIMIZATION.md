@@ -140,3 +140,40 @@ Route (app)
 4. **PowerShell 方括号路径**：`[id]` / `[slug]` 会被当作通配字符类，
    删除/重命名必须用 `-LiteralPath`，否则静默不做任何操作。
 5. **`next lint` 已移除**：Next 16 中 lint 改由 `eslint` 命令直跑（`package.json` 的 `"lint": "eslint"`）。
+
+## 2026-12-18：后台管理重构（工作台 + 收件箱 + 统一 UI）
+
+- 后台壳层改为「侧边栏 + 顶栏 + 5 个视图」：工作台概览、文章管理、互动收件箱、项目与技能、站点与简历；支持 `?tab=` URL 恢复与移动端抽屉导航。
+- 新增：
+  - `OverviewPanel.tsx`：文章/评论/访客/浏览量指标、AI 索引待处理数、Storage 用量、待处理队列。
+  - `InboxManager.tsx`：评论 / 留言板 / 站内私信分段切换，带总数与待处理徽标。
+  - `ui.tsx`：Toast、ConfirmDialog（替代原生 confirm）、空状态与统一按钮/徽章样式。
+- 各管理器改为折叠摘要卡片；`PostForm` 改为双栏专注写作台；`PostList` 支持搜索/状态筛选/置顶/批量删除；`Editor.tsx` 同步调整。
+- 数据层：`lib/admin-data.ts` 增加 `view_count / reading_minutes / word_count / index_status`；后台页面加载 `getSiteStats` 与 `getVisitStats`（复用 24 小时缓存）。
+
+### 验证
+
+- `npx tsc --noEmit`、`npm run lint`：通过
+- `npm test`：17 个测试文件 / 125 个用例通过
+- `npm run build`：通过
+- E2E：`admin.spec.ts` 创建草稿 → 删除通过；临时冒烟测试覆盖 5 个主视图 + 收件箱 3 个子标签 + 展示 2 个子视图，无真实控制台错误（仅本地生产模式缺少 `/_vercel` 脚本的 404 噪音）
+
+### 复查结论与后续建议
+
+1. **概览页指标有 24 小时滞后**：`visitStats` 与 `totalViews` 来自共享 `unstable_cache`（86400s），后台打开时可能显示昨天的数字。若希望后台实时，可在 admin 内使用独立未缓存查询（仅后台触发，成本极低）。
+2. **首屏仍加载全部收件箱数据**：`getAdminInbox` 每次进入后台都会查 200 条评论 + 200 条留言 + 100 条私信 + 最多 2000 条游客回复，即使默认停在概览页。优点是切 Tab 即时；若后台首屏偏慢，可改为打开收件箱时再按需加载，代价是切 Tab 需要一次请求。
+3. **URL 状态只写不读**：`history.replaceState` 同步了 `?tab=`，但没有监听 `popstate`，浏览器后退不会切回上一个视图；可补监听或改用 `router.replace`。
+4. **ConfirmDialog 无障碍可加强**：已有 `role="dialog"`、`aria-modal`、Escape 与遮罩关闭，但缺少焦点陷阱和关闭后的焦点归还。
+5. **私信“待处理”等于全部私信**：没有已读/未读字段，徽标上显示 `messages.length` 待处理可能误导；可加已读字段或改称“未归档”。
+
+成本：本次没有新增公开请求、数据库查询或公开缓存变化；后台 `force-dynamic` 仅博主访问，新增统计复用已有 24h 缓存。
+
+### 复查整改（2026-12-18）
+
+1. **概览指标实时化**：新增 `getAdminLiveMetrics()`，后台直接查询总浏览量、累计 UV、今日 UV，不再走公开页面的 24 小时缓存；仅在博主进入后台时执行。
+2. **收件箱按需加载**：首屏只取「待处理样本」（评论/留言各 6 条、私信 6 条）用于概览队列；完整收件箱（最多 200 评论 + 200 留言 + 100 私信 + 2000 回复）改由 Server Action `loadAdminInbox()` 在进入「互动收件箱」时加载。标签计数与待处理徽标改用服务端 `AdminCounts`（`pendingComments` / `pendingGuestbook`），不依赖加载完整数据。操作后 `router.refresh()` 更新计数，客户端随之重新拉取收件箱。
+3. **Tab 前进/后退**：`?tab=` 从 `replaceState` 改为 `pushState`，并监听 `popstate` 恢复视图（解析逻辑抽到 `resolveAdminRoute`，服务端与客户端共用）。
+4. **确认弹窗焦点管理**：打开时把焦点移入弹窗（默认「取消」），Tab/Shift+Tab 在弹窗内循环，关闭后焦点归还触发元素；回调与 pending 用 ref 同步，避免 effect 因父级内联函数重复执行。
+5. **私信“待处理”文案**：私信没有已读状态，不再显示“待处理”徽标；侧边栏与概览的待处理总数只统计未回复的评论与留言，私信单独展示总数。
+
+验证：tsc、lint、125 单测、build 通过；`admin.spec.ts` 创建草稿 → 删除通过；临时 E2E 验证 Tab back/forward、收件箱懒加载与私信徽标，全部通过。

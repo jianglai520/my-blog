@@ -1,7 +1,19 @@
 "use client";
 
-import { useState, useTransition, useActionState } from "react";
+import { useEffect, useRef, useState, useTransition, useActionState } from "react";
 import { useRouter } from "next/navigation";
+import {
+  CheckSquare,
+  Edit3,
+  ExternalLink,
+  Loader2,
+  MessageSquare,
+  Reply as ReplyIcon,
+  Search,
+  Send,
+  Trash2,
+  X,
+} from "lucide-react";
 import {
   deleteComment,
   batchDeleteComments,
@@ -10,26 +22,56 @@ import {
 } from "@/app/actions/comments";
 import { formatDateTime, postHref } from "@/lib/format";
 import type { Comment } from "@/lib/posts";
-import type { AdminComment, AdminPost } from "./shared";
+import {
+  btnPrimaryCls,
+  cleanActionMessage,
+  compactInputCls,
+  type AdminComment,
+  type AdminPost,
+} from "./shared";
+import {
+  ConfirmDeleteButton,
+  ConfirmDialog,
+  EmptyState,
+  StatusBadge,
+  useAdminToast,
+} from "./ui";
 import VisitorReplyList from "./VisitorReplyList";
 
 const initialReplyState: CommentReplyState = { message: "", success: false };
 
+type ReplyFilter = "all" | "pending" | "replied";
+
 /** 单条评论的博主回复：默认收起，编辑时展开 */
 function CommentReplyForm({ comment }: { comment: Comment }) {
+  const toast = useAdminToast();
+  const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [state, action, pending] = useActionState<CommentReplyState, FormData>(
     replyComment,
     initialReplyState,
   );
+  const lastHandled = useRef<CommentReplyState | null>(null);
+
+  useEffect(() => {
+    if (!state.message || state === lastHandled.current) return;
+    lastHandled.current = state;
+    if (state.success) {
+      toast.push(cleanActionMessage(state.message), "success");
+      queueMicrotask(() => setEditing(false));
+      router.refresh();
+    } else {
+      toast.push(cleanActionMessage(state.message), "error");
+    }
+  }, [state, toast, router]);
 
   if (!editing) {
     return (
       <div className="mt-3">
         {comment.reply ? (
-          <div className="rounded-xl border border-brand-400/15 bg-brand-500/[0.06] px-4 py-3">
+          <div className="rounded-xl border border-brand-400/20 bg-brand-500/[0.06] px-4 py-3">
             <div className="mb-1 flex items-center justify-between gap-3">
-              <span className="text-[11px] tracking-wide text-brand-300">
+              <span className="admin-text-accent text-[11px] font-medium tracking-wide">
                 博主回复
               </span>
               <div className="flex items-center gap-3">
@@ -42,9 +84,9 @@ function CommentReplyForm({ comment }: { comment: Comment }) {
                   type="button"
                   onClick={() => setEditing(true)}
                   aria-expanded={editing}
-                  className="text-[11px] text-fg-faint transition-colors hover:text-brand-300"
+                  className="inline-flex items-center gap-1 text-[11px] text-fg-faint transition-colors hover:text-fg"
                 >
-                  编辑
+                  <Edit3 size={11} /> 编辑
                 </button>
               </div>
             </div>
@@ -57,9 +99,9 @@ function CommentReplyForm({ comment }: { comment: Comment }) {
             type="button"
             onClick={() => setEditing(true)}
             aria-expanded={editing}
-            className="text-xs text-fg-faint transition-colors hover:text-brand-300"
+            className="admin-text-accent inline-flex items-center gap-1.5 text-xs font-medium transition-opacity hover:opacity-80"
           >
-            ↩ 回复这条评论
+            <ReplyIcon size={13} /> 回复这条评论
           </button>
         )}
       </div>
@@ -69,7 +111,7 @@ function CommentReplyForm({ comment }: { comment: Comment }) {
   return (
     <form
       action={action}
-      className="mt-3 rounded-xl border border-ink-600/70 bg-ink-900/50 p-3"
+      className="admin-card mt-3 rounded-xl p-3.5"
     >
       <input type="hidden" name="commentId" value={comment.id} />
       <label
@@ -89,14 +131,15 @@ function CommentReplyForm({ comment }: { comment: Comment }) {
         maxLength={1000}
         autoFocus
         placeholder="写一条回复…"
-        className="w-full resize-y rounded-lg border border-ink-600 bg-ink-800/70 px-3 py-2 text-sm leading-relaxed text-fg placeholder:text-fg-faint focus:border-brand-500/50 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+        className={`${compactInputCls} resize-y leading-relaxed`}
       />
-      <div className="mt-2 flex flex-wrap items-center gap-3">
+      <div className="mt-2.5 flex flex-wrap items-center gap-3">
         <button
           type="submit"
           disabled={pending}
-          className="rounded-lg bg-gradient-to-r from-brand-600 to-brand-500 px-3.5 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+          className={`${btnPrimaryCls} px-3.5 py-1.5 text-xs`}
         >
+          {pending ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}
           {pending ? "保存中…" : comment.reply ? "更新回复" : "发送回复"}
         </button>
         <button
@@ -111,21 +154,13 @@ function CommentReplyForm({ comment }: { comment: Comment }) {
             清空内容后保存可删除回复
           </span>
         )}
-        {state.message && (
-          <span
-            className={`text-xs ${state.success ? "text-emerald-400" : "text-red-400"}`}
-          >
-            {state.message}
-          </span>
-        )}
       </div>
     </form>
   );
 }
 
 /**
- * 评论管理列表：勾选 + 全选 + 批量删除，或逐条删除。
- * 评论所属文章已删除时显示「文章已删除」。
+ * 评论管理列表：搜索 + 回复状态筛选 + 勾选批量删除 + 弹窗确认。
  */
 export default function CommentManager({
   comments,
@@ -135,14 +170,43 @@ export default function CommentManager({
   posts: AdminPost[];
 }) {
   const router = useRouter();
+  const toast = useAdminToast();
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<ReplyFilter>("all");
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [selectMode, setSelectMode] = useState(false);
+  const [batchConfirmOpen, setBatchConfirmOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  // 评论 → 所属文章标题
   const postById = new Map(posts.map((p) => [p.id, p]));
 
-  const allSelected = comments.length > 0 && selected.size === comments.length;
+  if (comments.length === 0) {
+    return (
+      <EmptyState
+        icon={<MessageSquare size={20} />}
+        title="还没有评论～"
+        description="文章下产生读者评论后，会集中显示在这里"
+      />
+    );
+  }
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const isUnreplied = (c: AdminComment) => !c.reply?.trim() && !c.is_admin;
+
+  const filtered = comments.filter((comment) => {
+    if (filter === "pending" && !isUnreplied(comment)) return false;
+    if (filter === "replied" && isUnreplied(comment)) return false;
+    if (!normalizedQuery) return true;
+    const postTitle = postById.get(comment.post_id)?.title ?? "";
+    return (
+      comment.name.toLowerCase().includes(normalizedQuery) ||
+      comment.content.toLowerCase().includes(normalizedQuery) ||
+      postTitle.toLowerCase().includes(normalizedQuery)
+    );
+  });
+
+  const allSelected =
+    filtered.length > 0 && filtered.every((c) => selected.has(c.id));
 
   function exitSelectMode() {
     setSelectMode(false);
@@ -159,132 +223,220 @@ export default function CommentManager({
   }
 
   function toggleAll() {
-    setSelected(allSelected ? new Set() : new Set(comments.map((c) => c.id)));
+    if (allSelected) {
+      setSelected((prev) => {
+        const next = new Set(prev);
+        for (const c of filtered) next.delete(c.id);
+        return next;
+      });
+    } else {
+      setSelected((prev) => {
+        const next = new Set(prev);
+        for (const c of filtered) next.add(c.id);
+        return next;
+      });
+    }
   }
 
-  function handleBatchDelete() {
+  function confirmBatchDelete() {
     if (!selected.size) return;
-    if (!confirm(`确定删除选中的 ${selected.size} 条评论吗？此操作不可恢复。`)) return;
     startTransition(async () => {
-      await batchDeleteComments([...selected]);
-      setSelected(new Set());
-      router.refresh();
+      try {
+        await batchDeleteComments([...selected]);
+        toast.push(`已删除 ${selected.size} 条评论`, "success");
+        setSelected(new Set());
+        setBatchConfirmOpen(false);
+        setSelectMode(false);
+        router.refresh();
+      } catch {
+        toast.push("批量删除失败，请稍后重试", "error");
+      }
     });
   }
 
-  if (comments.length === 0) {
-    return <p className="py-8 text-center text-fg-muted">还没有评论～</p>;
-  }
+  const filterTabs: { key: ReplyFilter; label: string; count: number }[] = [
+    { key: "all", label: "全部", count: comments.length },
+    { key: "pending", label: "待回复", count: comments.filter(isUnreplied).length },
+    { key: "replied", label: "已处理", count: comments.filter((c) => !isUnreplied(c)).length },
+  ];
 
   return (
-    <>
-      {/* 工具条：默认隐藏勾选，点「多选」进入批量模式 */}
-      <div className="mb-4 flex flex-wrap items-center gap-3 text-sm">
-        {selectMode ? (
-          <>
-            <label className="flex cursor-pointer items-center gap-2 text-fg-muted">
-              <input
-                type="checkbox"
-                checked={allSelected}
-                onChange={toggleAll}
-                className="h-4 w-4 accent-brand-500"
-              />
-              全选
-            </label>
-            <span className="text-fg-faint">已选 {selected.size} 条</span>
+    <div className="space-y-4">
+      {/* 头部工具条 */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1 sm:max-w-xs">
+            <Search
+              size={15}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-faint"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="搜索评论者、内容或文章…"
+              aria-label="搜索评论"
+              className={`${compactInputCls} pl-9 pr-8`}
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="清空搜索"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-fg-faint hover:text-fg"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-1 rounded-xl border border-ink-700/70 bg-ink-800/45 p-1">
+            {filterTabs.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setFilter(item.key)}
+                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                  filter === item.key
+                    ? "admin-badge-accent shadow-sm"
+                    : "text-fg-muted hover:text-fg"
+                }`}
+              >
+                {item.label}
+                <span className="ml-1 font-mono text-[10px] opacity-75">
+                  {item.count}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {selectMode ? (
+            <>
+              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-ink-600/80 px-3 py-1.5 text-xs text-fg-muted">
+                <input
+                  type="checkbox"
+                  checked={allSelected}
+                  onChange={toggleAll}
+                  className="h-3.5 w-3.5 accent-brand-500"
+                />
+                全选
+              </label>
+              <span className="font-mono text-xs text-fg-faint">
+                已选 {selected.size} 条
+              </span>
+              <button
+                type="button"
+                onClick={() => setBatchConfirmOpen(true)}
+                disabled={!selected.size || isPending}
+                className="admin-badge-danger inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Trash2 size={13} />
+                {isPending ? "删除中…" : "批量删除"}
+              </button>
+              <button
+                type="button"
+                onClick={exitSelectMode}
+                className="rounded-lg border border-ink-600/80 px-3 py-1.5 text-xs text-fg-muted hover:text-fg"
+              >
+                完成
+              </button>
+            </>
+          ) : (
             <button
               type="button"
-              onClick={handleBatchDelete}
-              disabled={!selected.size || isPending}
-              className="rounded-lg border border-red-400/30 px-3 py-1 text-sm text-red-400 transition-colors hover:bg-red-400/10 disabled:cursor-not-allowed disabled:opacity-40"
+              onClick={() => setSelectMode(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink-600/80 px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg"
             >
-              {isPending ? "删除中…" : "🗑 批量删除"}
+              <CheckSquare size={14} />
+              多选
             </button>
-            <button
-              type="button"
-              onClick={exitSelectMode}
-              className="rounded-lg border border-ink-600 px-3 py-1 text-sm text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg"
-            >
-              完成
-            </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setSelectMode(true)}
-            className="rounded-lg border border-ink-600 px-3 py-1 text-sm text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg"
-          >
-            🔀 多选
-          </button>
-        )}
+          )}
+        </div>
       </div>
 
-      <div className="space-y-4">
-        {comments.map((comment) => {
-          const post = postById.get(comment.post_id);
-          return (
-            <div
-              key={comment.id}
-              className="rounded-lg border border-ink-700/60 bg-ink-800/40 p-4"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                    <span className="font-medium text-fg">{comment.name}</span>
-                    {comment.is_admin && (
-                      <span className="rounded-full bg-brand-500/15 px-1.5 py-0.5 text-[10px] text-brand-300">
-                        博主
-                      </span>
-                    )}
-                    <span className="text-xs text-fg-faint">
-                      {formatDateTime(comment.created_at)}
-                    </span>
-                    {post ? (
-                      <a
-                        href={postHref(post)}
-                        className="text-xs text-brand-300 hover:underline"
-                      >
-                        → 《{post.title}》
-                      </a>
-                    ) : (
-                      <span className="text-xs text-fg-faint">（文章已删除）</span>
-                    )}
-                  </div>
-                  <p className="text-fg-muted">{comment.content}</p>
-                  <CommentReplyForm comment={comment} />
-                  <VisitorReplyList replies={comment.replies} />
-                </div>
+      {filtered.length === 0 ? (
+        <EmptyState
+          icon={<Search size={18} />}
+          title="没有匹配的评论"
+          description="尝试调整筛选条件或清空关键词"
+        />
+      ) : (
+        <div className="space-y-3">
+          {filtered.map((comment) => {
+            const post = postById.get(comment.post_id);
+            const unreplied = isUnreplied(comment);
 
-                <div className="flex flex-shrink-0 items-center gap-2">
-                  {selectMode && (
-                    <input
-                      type="checkbox"
-                      checked={selected.has(comment.id)}
-                      onChange={() => toggle(comment.id)}
-                      aria-label={`选择 ${comment.name} 的评论`}
-                      className="h-4 w-4 accent-brand-500"
+            return (
+              <div
+                key={comment.id}
+                className={`admin-card rounded-xl p-4 transition-colors ${
+                  unreplied ? "border-l-2 border-l-brand-400" : ""
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-1.5 flex flex-wrap items-center gap-2 text-sm">
+                      <span className="font-semibold text-fg">{comment.name}</span>
+                      {comment.is_admin && <StatusBadge tone="accent">博主</StatusBadge>}
+                      {unreplied && <StatusBadge tone="warn">待回复</StatusBadge>}
+                      <span className="font-mono text-xs text-fg-faint">
+                        {formatDateTime(comment.created_at)}
+                      </span>
+                      {post ? (
+                        <a
+                          href={postHref(post)}
+                          className="admin-text-accent inline-flex items-center gap-1 text-xs hover:underline"
+                        >
+                          《{post.title}》
+                          <ExternalLink size={11} />
+                        </a>
+                      ) : (
+                        <span className="text-xs text-fg-faint">（文章已删除）</span>
+                      )}
+                    </div>
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-fg-muted">
+                      {comment.content}
+                    </p>
+                    <CommentReplyForm comment={comment} />
+                    <VisitorReplyList replies={comment.replies} />
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2">
+                    {selectMode && (
+                      <input
+                        type="checkbox"
+                        checked={selected.has(comment.id)}
+                        onChange={() => toggle(comment.id)}
+                        aria-label={`选择 ${comment.name} 的评论`}
+                        className="h-4 w-4 accent-brand-500"
+                      />
+                    )}
+                    <ConfirmDeleteButton
+                      title={`删除 ${comment.name} 的评论？`}
+                      description="关联的游客回复也将一并删除。"
+                      fieldName="commentId"
+                      fieldValue={comment.id}
+                      action={deleteComment}
+                      successMessage="评论已删除"
                     />
-                  )}
-                  <form
-                    action={deleteComment}
-                    onSubmit={(e) => {
-                      if (!confirm("确定要删除这条评论吗？")) e.preventDefault();
-                    }}
-                  >
-                    <input type="hidden" name="commentId" value={comment.id} />
-                    <button
-                      type="submit"
-                      className="rounded-lg border border-red-400/30 px-3 py-1 text-xs text-red-400 transition-colors hover:bg-red-400/10"
-                    >
-                      删除
-                    </button>
-                  </form>
+                  </div>
                 </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
-    </>
+            );
+          })}
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={batchConfirmOpen}
+        title={`删除选中的 ${selected.size} 条评论？`}
+        description="关联的游客回复将同步清除，操作不可恢复。"
+        pending={isPending}
+        onConfirm={confirmBatchDelete}
+        onCancel={() => setBatchConfirmOpen(false)}
+      />
+    </div>
   );
 }

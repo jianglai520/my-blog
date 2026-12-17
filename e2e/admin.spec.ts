@@ -18,23 +18,26 @@ test("后台创建草稿并删除", async ({ page }) => {
   await page.getByRole("button", { name: "登录" }).click();
   await page.waitForURL(/\/admin/, { timeout: 30_000 });
 
+  // 从工作台进入专注写作模式
+  await page.getByRole("button", { name: "写新文章" }).first().click();
+
   // 编辑器是懒加载的
   await page.waitForSelector("#post-title", { timeout: 30_000 });
   await page.fill("#post-title", title);
-  await page.locator("textarea").first().fill("这是一条自动化测试创建的草稿正文。");
+  await page.getByLabel("文章正文").fill("这是一条自动化测试创建的草稿正文。");
 
   await page.getByRole("button", { name: /保存草稿/ }).click();
 
-  // 保存成功后表单退出、列表刷新，出现该草稿标题
+  // 保存成功后退出编辑器并刷新列表，出现该草稿标题
   const row = page
     .locator("div.flex.items-center.justify-between")
     .filter({ hasText: title })
     .first();
   await expect(row).toBeVisible({ timeout: 30_000 });
 
-  // 删除（原生 confirm）
-  page.once("dialog", (dialog) => dialog.accept());
+  // 删除（内置确认弹窗）
   await row.getByRole("button", { name: "删除" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "确认删除" }).click();
 
   await expect(page.getByRole("link", { name: title })).toHaveCount(0, {
     timeout: 30_000,

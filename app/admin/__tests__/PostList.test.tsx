@@ -52,7 +52,7 @@ describe("PostList 文章管理列表", () => {
 
     expect(screen.getByText("已发布文章")).toBeInTheDocument();
     expect(screen.getByText("草稿文章")).toBeInTheDocument();
-    expect(screen.getByText("草稿")).toBeInTheDocument();
+    expect(screen.getByText("草稿", { selector: "span" })).toBeInTheDocument();
     expect(screen.getByText("#前端")).toBeInTheDocument();
   });
 
@@ -74,6 +74,26 @@ describe("PostList 文章管理列表", () => {
 
     await userEvent.click(screen.getAllByRole("button", { name: "编辑" })[0]);
     expect(onEdit).toHaveBeenCalledWith(posts[0]);
+  });
+
+  it("支持按关键词与状态筛选文章", async () => {
+    render(<PostList posts={posts} onEdit={vi.fn()} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /草稿\s*1/ }));
+    expect(screen.queryByText("已发布文章")).not.toBeInTheDocument();
+    expect(screen.getByText("草稿文章")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: /全部\s*2/ }));
+    await userEvent.type(screen.getByLabelText("搜索文章"), "前端");
+    expect(screen.getByText("已发布文章")).toBeInTheDocument();
+    expect(screen.queryByText("草稿文章")).not.toBeInTheDocument();
+  });
+
+  it("点击删除打开确认弹窗", async () => {
+    render(<PostList posts={posts} onEdit={vi.fn()} />);
+    await userEvent.click(screen.getAllByRole("button", { name: "删除" })[0]);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByText("删除文章「已发布文章」？")).toBeInTheDocument();
   });
 
   it("空列表显示提示", () => {

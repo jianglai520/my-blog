@@ -1,14 +1,17 @@
 import "server-only";
-import { asc, desc, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   comments,
   guestbookMessages,
   messages,
+  posts,
   replies as repliesTable,
+  siteVisits,
   type Comment,
   type Reply,
 } from "@/db/schema";
+import type { VisitStats } from "@/lib/visits";
 
 /**
  * 后台数据读取（Drizzle 直连，一次往返拿完）。
@@ -25,6 +28,10 @@ export type AdminPostRow = {
   published: boolean;
   status: string;
   pinned: boolean;
+  view_count: number;
+  reading_minutes: number;
+  word_count: number;
+  index_status: string;
   post_tags: { tag: { name: string } }[];
 };
 
@@ -33,13 +40,17 @@ export type AdminCounts = {
   comments: number;
   guestbook: number;
   messages: number;
+  /** 未回复且非博主的评论数 */
+  pendingComments: number;
+  /** 未回复且非博主的留言数 */
+  pendingGuestbook: number;
 };
 
 type RawPostRow = Omit<AdminPostRow, "post_tags"> & {
   post_tags: { tag: { name: string } }[] | null;
 };
 
-/** 文章元数据（不含正文）+ 四个计数，两个查询并发 */
+/** 文章元数据（不含正文）+ 计数，两个查询并发 */
 export async function getAdminPostsAndCounts(): Promise<{
   posts: AdminPostRow[];
   counts: AdminCounts;
@@ -56,6 +67,10 @@ export async function getAdminPostsAndCounts(): Promise<{
         p.published,
         p.status,
         p.pinned,
+        p.view_count,
+        p.reading_minutes,
+        p.word_count,
+        p.index_status,
         coalesce(
           json_agg(json_build_object('tag', json_build_object('name', t.name)))
             filter (where t.id is not null),
@@ -72,7 +87,15 @@ export async function getAdminPostsAndCounts(): Promise<{
         (select count(*)::int from posts) as posts,
         (select count(*)::int from comments) as comments,
         (select count(*)::int from guestbook_messages) as guestbook,
-        (select count(*)::int from messages) as messages
+        (select count(*)::int from messages) as messages,
+        (
+          select count(*)::int from comments
+          where coalesce(btrim(reply), '') = '' and is_admin = false
+        ) as pending_comments,
+        (
+          select count(*)::int from guestbook_messages
+          where coalesce(btrim(reply), '') = '' and is_admin = false
+        ) as pending_guestbook
     `),
   ]);
 
@@ -81,6 +104,10 @@ export async function getAdminPostsAndCounts(): Promise<{
     return {
       ...raw,
       id: Number(raw.id),
+      view_count: Number(raw.view_count ?? 0),
+      reading_minutes: Number(raw.reading_minutes ?? 1),
+      word_count: Number(raw.word_count ?? 0),
+      index_status: String(raw.index_status ?? "pending"),
       post_tags: raw.post_tags ?? [],
     };
   });
@@ -93,11 +120,13 @@ export async function getAdminPostsAndCounts(): Promise<{
       comments: Number(countsRow.comments ?? 0),
       guestbook: Number(countsRow.guestbook ?? 0),
       messages: Number(countsRow.messages ?? 0),
+      pendingComments: Number(countsRow.pending_comments ?? 0),
+      pendingGuestbook: Number(countsRow.pending_guestbook ?? 0),
     },
   };
 }
 
-/** 评论 / 留言 / 私信只在进入评论 Tab 时加载；评论与留言附带游客回复 */
+/** 完整收件箱：只在进入「互动收件箱」时按需加载（Server Action 调用） */
 export async function getAdminInbox(): Promise<{
   comments: (Comment & { replies: Reply[] })[];
   guestbook: ((typeof guestbookMessages.$inferSelect) & { replies: Reply[] })[];
@@ -136,5 +165,77 @@ export async function getAdminInbox(): Promise<{
       replies: byTarget.get(`guestbook:${message.id}`) ?? [],
     })),
     messages: messageRows,
+  };
+}
+
+/**
+ * 概览页只需要少量待处理样本，不加载完整收件箱。
+ * 返回结构兼容 OverviewPanel（replies 留空，队列展示用不到）。
+ */
+export async function getAdminPendingInbox(): Promise<{
+  comments: (Comment & { replies: Reply[] })[];
+  guestbook: ((typeof guestbookMessages.$inferSelect) & { replies: Reply[] })[];
+  messages: (typeof messages.$inferSelect)[];
+}> {
+  const [commentRows, guestbookRows, messageRows] = await Promise.all([
+    db
+      .select()
+      .from(comments)
+      .where(
+        and(sql`coalesce(btrim(${comments.reply}), '') = ''`, eq(comments.is_admin, false)),
+      )
+      .orderBy(desc(comments.created_at))
+      .limit(6),
+    db
+      .select()
+      .from(guestbookMessages)
+      .where(
+        and(
+          sql`coalesce(btrim(${guestbookMessages.reply}), '') = ''`,
+          eq(guestbookMessages.is_admin, false),
+        ),
+      )
+      .orderBy(desc(guestbookMessages.created_at))
+      .limit(6),
+    db.select().from(messages).orderBy(desc(messages.created_at)).limit(6),
+  ]);
+
+  return {
+    comments: commentRows.map((comment) => ({ ...comment, replies: [] })),
+    guestbook: guestbookRows.map((message) => ({ ...message, replies: [] })),
+    messages: messageRows,
+  };
+}
+
+/**
+ * 后台概览实时指标：绕过公开页面的 24 小时缓存，只有博主进入后台时才查询。
+ */
+export async function getAdminLiveMetrics(): Promise<{
+  totalViews: number;
+  visitStats: VisitStats;
+}> {
+  const [viewRows, visitResult] = await Promise.all([
+    db.select({ n: sql<number>`coalesce(sum(${posts.view_count}), 0)` }).from(posts),
+    db.execute(sql`
+      select
+        (select count(distinct visitor_hash) from ${siteVisits}) as total_uv,
+        (
+          select count(distinct visitor_hash)
+          from ${siteVisits}
+          where visit_date = (now() at time zone 'Asia/Shanghai')::date
+        ) as today_uv
+    `),
+  ]);
+
+  const row = visitResult.rows?.[0] as
+    | { total_uv?: string | number; today_uv?: string | number }
+    | undefined;
+
+  return {
+    totalViews: Number(viewRows[0]?.n ?? 0),
+    visitStats: {
+      totalUv: Number(row?.total_uv ?? 0),
+      todayUv: Number(row?.today_uv ?? 0),
+    },
   };
 }

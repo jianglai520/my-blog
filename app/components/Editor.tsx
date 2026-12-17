@@ -12,6 +12,25 @@ import { OrderedList, BulletList } from "@tiptap/extension-list";
 import { Markdown } from "@tiptap/markdown";
 import Image from "@tiptap/extension-image";
 import {
+  Bold,
+  Code2,
+  Eye,
+  FileCode2,
+  Heading2,
+  Heading3,
+  ImagePlus,
+  Italic,
+  List,
+  ListOrdered,
+  Loader2,
+  Paperclip,
+  Quote,
+  Redo2,
+  Smile,
+  Strikethrough,
+  Undo2,
+} from "lucide-react";
+import {
   uploadImageToStorage,
   uploadAttachmentToStorage,
   type UploadResult,
@@ -40,9 +59,9 @@ const EMOJI_GROUPS: { label: string; items: string[] }[] = [
 ];
 
 const btnCls = (active: boolean) =>
-  `rounded-md px-2 py-1 text-sm transition-colors disabled:opacity-40 ${
+  `inline-flex h-7 min-w-7 items-center justify-center rounded-md px-1.5 text-xs transition-colors disabled:opacity-40 ${
     active
-      ? "bg-brand-500/30 text-brand-200"
+      ? "admin-badge-accent font-medium"
       : "text-fg-muted hover:bg-ink-700/60 hover:text-fg"
   }`;
 
@@ -103,6 +122,7 @@ const Editor = forwardRef<EditorHandle, { value: string; onChange?: (md: string)
     // 默认源码模式：技术文章含表格/复杂 Markdown，避免 TipTap 序列化把结构压平
     const [sourceMode, setSourceMode] = useState(true);
     const [sourceText, setSourceText] = useState(value);
+    const wysiwygDirtyRef = useRef(false);
 
     const editor = useEditor({
       extensions: [
@@ -115,6 +135,7 @@ const Editor = forwardRef<EditorHandle, { value: string; onChange?: (md: string)
       contentType: "markdown", // 关键：声明初始 content 为 Markdown，否则被当 JSON 解析
       immediatelyRender: false,
       onUpdate: ({ editor }) => {
+        wysiwygDirtyRef.current = true;
         // 性能：仅当父组件需要实时内容时才序列化。
         // PostForm 提交时通过 ref 读 getMarkdown()，编辑期间零序列化、零父组件重渲染。
         if (onChange) onChange(editor.getMarkdown());
@@ -372,13 +393,17 @@ const Editor = forwardRef<EditorHandle, { value: string; onChange?: (md: string)
     setShowEmoji(false);
   }
 
-  // 源码模式：在原始 Markdown 与可视化编辑之间切换
-  function toggleSourceMode() {
-    if (!editor) return;
-    if (!sourceMode) {
-      setSourceText(editor.getMarkdown());
+  // 源码模式：在原始 Markdown 与可视化编辑之间切换；仅在可视化有过修改时回写源码，防止查看预览压平表格
+  function setEditorMode(nextSource: boolean) {
+    if (!editor || nextSource === sourceMode) return;
+    if (nextSource) {
+      if (wysiwygDirtyRef.current) {
+        setSourceText(editor.getMarkdown());
+        wysiwygDirtyRef.current = false;
+      }
       setSourceMode(true);
     } else {
+      wysiwygDirtyRef.current = false;
       editor.commands.setContent(sourceText, {
         contentType: "markdown",
         emitUpdate: false,
@@ -388,13 +413,13 @@ const Editor = forwardRef<EditorHandle, { value: string; onChange?: (md: string)
   }
 
   if (!editor) {
-    return <div className="min-h-[320px] rounded-xl border border-ink-700/60 bg-ink-900/50" />;
+    return <div className="min-h-[460px] rounded-xl border border-ink-700/60 bg-ink-900/50" />;
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-ink-600 bg-ink-900/50">
+    <div className="overflow-hidden rounded-xl border border-ink-600/80 bg-ink-950/35">
       {/* ===== 工具栏 ===== */}
-      <div className="flex flex-wrap items-center gap-1 border-b border-ink-700/60 bg-ink-800/60 px-2 py-1.5">
+      <div className="flex flex-wrap items-center gap-1 border-b border-ink-700/60 bg-ink-800/60 px-2.5 py-2">
         <ToolbarButton
           title="加粗"
           onClick={() => {
@@ -402,7 +427,7 @@ const Editor = forwardRef<EditorHandle, { value: string; onChange?: (md: string)
           }}
           active={!sourceMode && editor.isActive("bold")}
         >
-          <b>B</b>
+          <Bold size={14} />
         </ToolbarButton>
         <ToolbarButton
           title="斜体"
@@ -411,7 +436,7 @@ const Editor = forwardRef<EditorHandle, { value: string; onChange?: (md: string)
           }}
           active={!sourceMode && editor.isActive("italic")}
         >
-          <i>I</i>
+          <Italic size={14} />
         </ToolbarButton>
         <ToolbarButton
           title="删除线"
@@ -420,9 +445,9 @@ const Editor = forwardRef<EditorHandle, { value: string; onChange?: (md: string)
           }}
           active={!sourceMode && editor.isActive("strike")}
         >
-          <s>S</s>
+          <Strikethrough size={14} />
         </ToolbarButton>
-        <span className="mx-1 h-5 w-px bg-ink-700" />
+        <span className="mx-1 h-4 w-px bg-ink-700/80" />
         <ToolbarButton
           title="二级标题"
           onClick={() => {
@@ -432,7 +457,7 @@ const Editor = forwardRef<EditorHandle, { value: string; onChange?: (md: string)
           }}
           active={!sourceMode && editor.isActive("heading", { level: 2 })}
         >
-          H2
+          <Heading2 size={15} />
         </ToolbarButton>
         <ToolbarButton
           title="三级标题"
@@ -443,9 +468,9 @@ const Editor = forwardRef<EditorHandle, { value: string; onChange?: (md: string)
           }}
           active={!sourceMode && editor.isActive("heading", { level: 3 })}
         >
-          H3
+          <Heading3 size={15} />
         </ToolbarButton>
-        <span className="mx-1 h-5 w-px bg-ink-700" />
+        <span className="mx-1 h-4 w-px bg-ink-700/80" />
         <ToolbarButton
           title="无序列表"
           onClick={() => {
@@ -453,7 +478,7 @@ const Editor = forwardRef<EditorHandle, { value: string; onChange?: (md: string)
           }}
           active={!sourceMode && editor.isActive("bulletList")}
         >
-          •≡
+          <List size={14} />
         </ToolbarButton>
         <ToolbarButton
           title="有序列表"
@@ -462,7 +487,7 @@ const Editor = forwardRef<EditorHandle, { value: string; onChange?: (md: string)
           }}
           active={!sourceMode && editor.isActive("orderedList")}
         >
-          1≡
+          <ListOrdered size={14} />
         </ToolbarButton>
         <ToolbarButton
           title="引用"
@@ -471,7 +496,7 @@ const Editor = forwardRef<EditorHandle, { value: string; onChange?: (md: string)
           }}
           active={!sourceMode && editor.isActive("blockquote")}
         >
-          ❝
+          <Quote size={14} />
         </ToolbarButton>
         <ToolbarButton
           title="代码块"
@@ -480,35 +505,31 @@ const Editor = forwardRef<EditorHandle, { value: string; onChange?: (md: string)
           }}
           active={!sourceMode && editor.isActive("codeBlock")}
         >
-          {"</>"}
+          <Code2 size={14} />
         </ToolbarButton>
+        <span className="mx-1 h-4 w-px bg-ink-700/80" />
         <ToolbarButton
           title="插入图片"
+          disabled={uploadPending}
           onClick={() => fileRef.current?.click()}
         >
-          🖼
+          {uploadPending ? <Loader2 size={14} className="animate-spin" /> : <ImagePlus size={14} />}
         </ToolbarButton>
         <ToolbarButton
           title="插入附件（PDF/Word/Excel，可多选）"
+          disabled={attachPending}
           onClick={() => attachRef.current?.click()}
         >
-          📎
+          {attachPending ? <Loader2 size={14} className="animate-spin" /> : <Paperclip size={14} />}
         </ToolbarButton>
         <ToolbarButton
           title="插入表情"
           onClick={() => setShowEmoji((v) => !v)}
           active={showEmoji}
         >
-          😀
+          <Smile size={14} />
         </ToolbarButton>
-        <ToolbarButton
-          title="源码模式（可直接粘贴 Markdown 表格）"
-          onClick={toggleSourceMode}
-          active={sourceMode}
-        >
-          MD
-        </ToolbarButton>
-        <span className="mx-1 h-5 w-px bg-ink-700" />
+        <span className="mx-1 h-4 w-px bg-ink-700/80" />
         <ToolbarButton
           title="撤销"
           onClick={() => {
@@ -516,7 +537,7 @@ const Editor = forwardRef<EditorHandle, { value: string; onChange?: (md: string)
           }}
           disabled={!sourceMode && !editor.can().undo()}
         >
-          ↩
+          <Undo2 size={14} />
         </ToolbarButton>
         <ToolbarButton
           title="重做"
@@ -525,15 +546,43 @@ const Editor = forwardRef<EditorHandle, { value: string; onChange?: (md: string)
           }}
           disabled={!sourceMode && !editor.can().redo()}
         >
-          ↪
+          <Redo2 size={14} />
         </ToolbarButton>
 
-        {/* 上传状态提示 */}
-        <span className="ml-auto text-xs text-fg-faint">
-          {uploadPending || attachPending
-            ? `上传中…${attachProgress ? ` ${attachProgress}` : ""}`
-            : uploadState.message || attachState.message || ""}
-        </span>
+        {/* 上传状态 + 模式切换 */}
+        <div className="ml-auto flex items-center gap-2">
+          {(uploadPending || attachPending || uploadState.message || attachState.message) && (
+            <span className="text-xs text-fg-faint">
+              {uploadPending || attachPending
+                ? `上传中…${attachProgress ? ` ${attachProgress}` : ""}`
+                : uploadState.message || attachState.message}
+            </span>
+          )}
+          <div className="inline-flex rounded-lg border border-ink-600/80 bg-ink-900/70 p-0.5">
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setEditorMode(true)}
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+                sourceMode ? "admin-badge-accent" : "text-fg-muted hover:text-fg"
+              }`}
+            >
+              <FileCode2 size={12} />
+              源码
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setEditorMode(false)}
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+                !sourceMode ? "admin-badge-accent" : "text-fg-muted hover:text-fg"
+              }`}
+            >
+              <Eye size={12} />
+              可视化
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* ===== 表情面板 ===== */}
@@ -565,23 +614,24 @@ const Editor = forwardRef<EditorHandle, { value: string; onChange?: (md: string)
         <div>
           <textarea
             ref={sourceRef}
+            aria-label="文章正文"
             value={sourceText}
             onChange={(e) => {
               setSourceText(e.target.value);
               onChange?.(e.target.value);
             }}
             spellCheck={false}
-            placeholder="直接粘贴或编辑 Markdown 源码…（表格、代码块会原样保存）"
-            className="min-h-[320px] w-full resize-y bg-transparent px-4 py-3 font-mono text-[13px] leading-relaxed text-fg outline-none placeholder:text-fg-faint"
+            placeholder="直接粘贴或编辑 Markdown 源码…（表格、公式与代码块会原样保存）"
+            className="min-h-[460px] w-full resize-y bg-transparent px-4 py-3.5 font-mono text-[13px] leading-relaxed text-fg outline-none placeholder:text-fg-faint"
           />
           <p className="border-t border-ink-700/60 px-4 py-2 text-[11px] leading-relaxed text-fg-faint">
-            源码模式：保存的是原始 Markdown。表格等复杂内容请保持此模式编辑，切回可视化可能被压平。
+            源码模式：直接保存原始 Markdown。仅切换查看可视化不会改动源码；若在可视化编辑后切回将同步生成 Markdown。
           </p>
         </div>
       ) : (
         <EditorContent
           editor={editor}
-          className="editor-content min-h-[320px] px-4 py-3 text-fg"
+          className="editor-content min-h-[460px] px-4 py-3.5 text-fg"
         />
       )}
 

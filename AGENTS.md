@@ -136,3 +136,4 @@ node scripts/optimize-storage-images.mjs --apply   # 备份原图后覆盖压缩
   - `Vercel部署全流程.md`：构建、路由渲染、环境变量、缓存、区域、排障
   - `存储孤儿文件说明.md`：Storage 生命周期
 - 每次功能或修复后，同步更新对应文档（工程化可交付）
+- **后台数据按需加载**：后台首屏只传`getAdminPendingInbox()`的待处理样本与 `AdminCounts`（含 `pendingComments` / `pendingGuestbook`）；完整收件箱由 Server Action `loadAdminInbox()` 在进入收件箱时加载。概览实时指标用 `getAdminLiveMetrics()`，不要改回公开页的 24h 缓存

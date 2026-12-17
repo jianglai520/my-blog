@@ -1,32 +1,42 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import AdminClient, { type AdminTab } from "./AdminClient";
+import AdminClient from "./AdminClient";
+import { resolveAdminRoute, type AdminPost } from "./shared";
 import { requireAdmin } from "@/lib/server/supabase";
 import { getSiteSettings } from "@/lib/site";
 import { getStorageUsage } from "@/lib/storage";
-import { getAdminInbox, getAdminPostsAndCounts } from "@/lib/admin-data";
-import type { Post } from "@/lib/posts";
+import {
+  getAdminLiveMetrics,
+  getAdminPendingInbox,
+  getAdminPostsAndCounts,
+} from "@/lib/admin-data";
+
+export const metadata: Metadata = {
+  title: "后台管理",
+  robots: { index: false, follow: false },
+};
 
 // 后台始终读最新数据，不做静态缓存
 export const dynamic = "force-dynamic";
 
-const VALID_TABS: AdminTab[] = [
-  "posts",
-  "comments",
-  "projects",
-  "skills",
-  "settings",
-];
-
-/** 后台数据（Drizzle 直连，首次并行加载；Tab 切换不再请求服务端） */
+/** 后台首屏数据：收件箱只取待处理样本，完整数据进入收件箱时再按需加载 */
 async function loadAdminData() {
-  const [postsAndCounts, siteSettings, storageUsage, inbox] = await Promise.all([
-    getAdminPostsAndCounts(),
-    getSiteSettings(),
-    getStorageUsage(),
-    getAdminInbox(),
-  ]);
+  const [postsAndCounts, siteSettings, storageUsage, pendingInbox, live] =
+    await Promise.all([
+      getAdminPostsAndCounts(),
+      getSiteSettings(),
+      getStorageUsage(),
+      getAdminPendingInbox(),
+      getAdminLiveMetrics(),
+    ]);
 
-  return { ...postsAndCounts, siteSettings, storageUsage, inbox };
+  return {
+    ...postsAndCounts,
+    siteSettings,
+    storageUsage,
+    pendingInbox,
+    live,
+  };
 }
 
 export default async function AdminPage({
@@ -35,9 +45,7 @@ export default async function AdminPage({
   searchParams: Promise<{ tab?: string }>;
 }) {
   const { tab: rawTab } = await searchParams;
-  const tab: AdminTab = VALID_TABS.includes(rawTab as AdminTab)
-    ? (rawTab as AdminTab)
-    : "posts";
+  const initialRoute = resolveAdminRoute(rawTab);
 
   // 鉴权与数据并行：数据查询不等认证完成，认证失败时直接丢弃结果
   const dataPromise = loadAdminData();
@@ -51,6 +59,7 @@ export default async function AdminPage({
   // 列表不传正文；编辑时由 getPostContent 按需取
   const adminPosts = data.posts.map((post) => ({
     ...post,
+    author_id: null,
     content: "",
   })) as AdminPost[];
 
@@ -58,15 +67,15 @@ export default async function AdminPage({
     <AdminClient
       userEmail={admin.email}
       posts={adminPosts}
-      comments={data.inbox?.comments ?? []}
-      guestbookMessages={data.inbox?.guestbook ?? []}
-      messages={data.inbox?.messages ?? []}
+      pendingInbox={data.pendingInbox}
       siteSettings={data.siteSettings}
       storageUsage={data.storageUsage}
-      initialTab={tab}
+      visitStats={data.live.visitStats}
+      totalViews={data.live.totalViews}
+      initialTab={initialRoute.tab}
+      initialInboxTab={initialRoute.inboxTab}
+      initialShowcaseTab={initialRoute.showcaseTab}
       counts={data.counts}
     />
   );
 }
-
-type AdminPost = Post & { post_tags?: { tag: { name: string } }[] };

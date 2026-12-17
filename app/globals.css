@@ -758,3 +758,139 @@ body::after {
     color: #333 !important;
   }
 }
+
+/* ================= 后台工作台（.admin-shell） =================
+   脱离前台页眉/页脚与宋体阅读排版，采用利落无衬线体与双主题高对比语义色 */
+
+body:has(.admin-shell) .site-header,
+body:has(.admin-shell) .site-footer,
+body:has(.admin-shell) button[aria-label="返回顶部"] {
+  display: none;
+}
+
+body:has(.admin-shell) > div {
+  min-height: 100vh;
+}
+
+.admin-shell {
+  --font-sans: "Noto Sans SC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Noto Sans SC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
+
+  --admin-accent: #6ee7d0;
+  --admin-accent-soft: rgba(53, 191, 171, 0.14);
+  --admin-accent-border: rgba(53, 191, 171, 0.34);
+
+  --admin-ok: #6ee7b7;
+  --admin-ok-soft: rgba(16, 185, 129, 0.14);
+  --admin-ok-border: rgba(16, 185, 129, 0.34);
+
+  --admin-warn: #fcd34d;
+  --admin-warn-soft: rgba(245, 158, 11, 0.14);
+  --admin-warn-border: rgba(245, 158, 11, 0.34);
+
+  --admin-danger: #fca5a5;
+  --admin-danger-soft: rgba(239, 68, 68, 0.13);
+  --admin-danger-border: rgba(239, 68, 68, 0.34);
+}
+
+:root[data-theme="light"] .admin-shell {
+  --admin-accent: #187264;
+  --admin-accent-soft: rgba(31, 143, 126, 0.1);
+  --admin-accent-border: rgba(24, 114, 100, 0.28);
+
+  --admin-ok: #047857;
+  --admin-ok-soft: rgba(5, 150, 105, 0.1);
+  --admin-ok-border: rgba(4, 120, 87, 0.26);
+
+  --admin-warn: #b45309;
+  --admin-warn-soft: rgba(217, 119, 6, 0.1);
+  --admin-warn-border: rgba(180, 83, 9, 0.26);
+
+  --admin-danger: #b91c1c;
+  --admin-danger-soft: rgba(220, 38, 38, 0.09);
+  --admin-danger-border: rgba(185, 28, 28, 0.26);
+}
+
+.admin-sidebar {
+  background: color-mix(in oklab, var(--color-ink-900) 86%, transparent);
+  backdrop-filter: blur(20px) saturate(1.1);
+  -webkit-backdrop-filter: blur(20px) saturate(1.1);
+  border-color: color-mix(in oklab, var(--color-fg) 9%, transparent);
+}
+
+:root[data-theme="light"] .admin-sidebar {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(51, 79, 82, 0.1);
+}
+
+.admin-panel {
+  background: color-mix(in oklab, var(--color-ink-900) 76%, transparent);
+  backdrop-filter: blur(18px) saturate(1.1);
+  -webkit-backdrop-filter: blur(18px) saturate(1.1);
+  border: 1px solid color-mix(in oklab, var(--color-fg) 10%, transparent);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+}
+
+:root[data-theme="light"] .admin-panel {
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(51, 79, 82, 0.12);
+  box-shadow: 0 8px 28px rgba(51, 79, 82, 0.06);
+}
+
+.admin-card {
+  background: color-mix(in oklab, var(--color-ink-800) 58%, transparent);
+  border: 1px solid color-mix(in oklab, var(--color-fg) 8%, transparent);
+}
+
+:root[data-theme="light"] .admin-card {
+  background: rgba(248, 250, 250, 0.9);
+  border: 1px solid rgba(51, 79, 82, 0.1);
+}
+
+.admin-input {
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.admin-input:focus {
+  outline: none;
+  border-color: var(--color-brand-400);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-brand-400) 20%, transparent);
+}
+
+.admin-badge-accent {
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent);
+  border: 1px solid var(--admin-accent-border);
+}
+
+.admin-badge-ok {
+  background: var(--admin-ok-soft);
+  color: var(--admin-ok);
+  border: 1px solid var(--admin-ok-border);
+}
+
+.admin-badge-warn {
+  background: var(--admin-warn-soft);
+  color: var(--admin-warn);
+  border: 1px solid var(--admin-warn-border);
+}
+
+.admin-badge-danger {
+  background: var(--admin-danger-soft);
+  color: var(--admin-danger);
+  border: 1px solid var(--admin-danger-border);
+}
+
+.admin-text-accent {
+  color: var(--admin-accent);
+}
+.admin-text-ok {
+  color: var(--admin-ok);
+}
+.admin-text-warn {
+  color: var(--admin-warn);
+}
+.admin-text-danger {
+  color: var(--admin-danger);
+}

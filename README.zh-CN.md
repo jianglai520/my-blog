@@ -141,16 +141,20 @@ my-blog/
 │   │   └── [slug]/page.tsx         # 项目详情页（完整简介 + 链接）
 │   ├── admin/
 │   │   ├── page.tsx                # 后台入口（服务端鉴权，未登录/非博主重定向）
-│   │   ├── AdminClient.tsx         # 后台主界面（导航 + Tab + 组合子模块）
-│   │   ├── PostForm.tsx            # 写作 / 编辑表单（TipTap 编辑器 + 封面上传）
-│   │   ├── PostList.tsx            # 文章管理列表（编辑/删除）
+│   │   ├── AdminClient.tsx         # 后台工作台壳层（侧边栏 + 顶栏 + 多视图调度）
+│   │   ├── OverviewPanel.tsx       # 工作台概览（核心指标 + AI 索引与存储 + 待处理队列）
+│   │   ├── InboxManager.tsx        # 统一互动收件箱（评论 / 留言 / 私信分段切换）
+│   │   ├── PostForm.tsx            # 专注双栏写作台（正文画布 + 属性侧栏 + 封面上传）
+│   │   ├── PostList.tsx            # 文章管理列表（搜索 / 状态筛选 / 置顶 / 批量删除）
 │   │   ├── CommentManager.tsx      # 评论管理列表
 │   │   ├── GuestbookManager.tsx    # 留言板留言管理
 │   │   ├── MessageManager.tsx      # 站内私信管理（含联系方式）
-│   │   ├── ProjectManager.tsx      # 项目管理（每个项目独立保存/删除 + 封面上传）
-│   │   ├── SkillManager.tsx        # 技能管理（逐技能保存/删除 + 分组排序 + 实时预览）
-│   │   ├── SettingsForm.tsx        # 站点设置（含头像上传）
-│   │   └── shared.ts               # 共享输入样式 + AdminPost 类型
+│   │   ├── VisitorReplyList.tsx    # 游客回复列表
+│   │   ├── ProjectManager.tsx      # 项目管理（折叠摘要卡片 + 独立保存 + 封面裁剪）
+│   │   ├── SkillManager.tsx        # 技能管理（折叠条目 + 分组排序 + 实时预览）
+│   │   ├── SettingsForm.tsx        # 站点设置与在线简历编辑
+│   │   ├── ui.tsx                  # 后台通用 Toast / 确认弹窗 / 状态徽章 / 空状态
+│   │   └── shared.ts               # 共享样式、Tab 类型与后台数据类型
 │   ├── login/
 │   │   └── page.tsx                # 登录页（useActionState 调 Server Actions）
 │   ├── tags/[slug]/                # 标签页（按标签筛选文章）

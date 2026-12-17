@@ -2,7 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useActionState } from "react";
-import { Loader2, ImagePlus, History } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Eye,
+  History,
+  ImagePlus,
+  Loader2,
+  PanelRightClose,
+  PanelRightOpen,
+  Save,
+  Send,
+  Trash2,
+  X,
+} from "lucide-react";
 import Editor, { type EditorHandle } from "@/app/components/Editor";
 import {
   createPost,
@@ -10,8 +23,15 @@ import {
   type PostFormState,
 } from "@/app/actions/posts";
 import { uploadImageToStorage, type UploadResult } from "@/lib/browser/upload";
-import { slugify } from "@/lib/format";
-import { inputCls, type AdminPost } from "./shared";
+import { countWords, slugify } from "@/lib/format";
+import {
+  btnPrimaryCls,
+  btnSecondaryCls,
+  cleanActionMessage,
+  compactInputCls,
+  type AdminPost,
+} from "./shared";
+import { StatusBadge, useAdminToast } from "./ui";
 
 const initialState: PostFormState = { message: "", success: false };
 
@@ -61,21 +81,19 @@ function readDraft(key: string): DraftSnapshot | null {
 }
 
 /**
- * 写作 / 编辑表单（创建 / 编辑共用；父组件 key 变化即重挂载重置）。
- *
- * 草稿自动保存：
- * - 标题/正文/标签/摘要/封面变化后 1 秒防抖写入 localStorage
- * - key：编辑为 `draft:edit:<id>`，新建为 `draft:new`
- * - 重新进入时提示恢复；发布成功或主动丢弃时清除
- * - 恢复提示未处理前不写入，避免把旧草稿覆盖成空表单
+ * 专注写作台（双栏布局：左侧沉浸编辑区 + 右侧可收起属性侧栏 + 顶部粘性动作条）。
+ * 草稿自动保存与恢复提示契约保持不变。
  */
 export default function PostForm({
   initial,
   onSaved,
+  onCancel,
 }: {
   initial: AdminPost | null;
   onSaved: () => void;
+  onCancel?: () => void;
 }) {
+  const toast = useAdminToast();
   const draftKey = initial ? `draft:edit:${initial.id}` : "draft:new";
 
   const [title, setTitle] = useState(initial?.title ?? "");
@@ -85,23 +103,31 @@ export default function PostForm({
   const [tags, setTags] = useState(
     initial?.post_tags?.map((pt) => pt.tag.name).join(", ") ?? "",
   );
-  // 正文不走 React state：编辑期间零重渲染/零序列化，提交时从 Editor ref 读取。
-  // 自动保存需要最新正文，这里只维护一个 ref（不触发渲染）。
+  const [showMeta, setShowMeta] = useState(true);
+
+  // 正文不走 React state：编辑期间零重渲染/零序列化，提交时从 Editor ref 读取
   const editorRef = useRef<EditorHandle>(null);
   const contentRef = useRef(initial?.content ?? "");
-  // 恢复草稿时需要让 Editor 以新内容重新挂载（useEditor 只在挂载时读取 value）
   const [editorValue, setEditorValue] = useState(initial?.content ?? "");
   const [editorKey, setEditorKey] = useState(0);
-  // 封面图本地上传：隐藏 file input + 浏览器直传 Supabase Storage（不走 Server Action 中转，更快）
+  const [wordCount, setWordCount] = useState(() =>
+    countWords(initial?.content ?? ""),
+  );
+
+  // 封面图本地上传
   const coverRef = useRef<HTMLInputElement>(null);
   const [coverPending, setCoverPending] = useState(false);
-  const [coverMessage, setCoverMessage] = useState<UploadResult>({ url: null, message: "", success: false });
+  const [coverMessage, setCoverMessage] = useState<UploadResult>({
+    url: null,
+    message: "",
+    success: false,
+  });
 
   // ===== 草稿自动保存状态 =====
   const [pendingDraft, setPendingDraft] = useState<DraftSnapshot | null>(null);
   const [draftNotice, setDraftNotice] = useState("");
-  const draftReady = useRef(false); // 用户已处理“是否恢复”之前不写入
-  const savedRef = useRef(false); // 发布成功 / 组件进入保存态后停止自动保存
+  const draftReady = useRef(false);
+  const savedRef = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fieldsRef = useRef({ title, slug, excerpt, coverImage, tags });
 
@@ -109,18 +135,15 @@ export default function PostForm({
     fieldsRef.current = { title, slug, excerpt, coverImage, tags };
   }, [title, slug, excerpt, coverImage, tags]);
 
-  // 进入表单时检查本地草稿（只在客户端执行，避免 SSR 读不到 localStorage）
   useEffect(() => {
     const found = readDraft(draftKey);
     if (found) {
-      // 放进微任务再 setState：避免 effect 同步阶段触发级联渲染（React 19 lint 规则）
       queueMicrotask(() => setPendingDraft(found));
       return;
     }
     draftReady.current = true;
   }, [draftKey]);
 
-  /** 立即落盘（防抖到期或组件卸载时调用） */
   function flushDraft() {
     if (!draftReady.current || savedRef.current) return;
     const snapshot: DraftSnapshot = {
@@ -139,24 +162,23 @@ export default function PostForm({
     try {
       localStorage.setItem(draftKey, JSON.stringify(snapshot));
       setDraftNotice(
-        `草稿已自动保存 · ${new Date(snapshot.savedAt).toLocaleTimeString("zh-CN", { hour12: false })}`,
+        `已自动保存 · ${new Date(snapshot.savedAt).toLocaleTimeString("zh-CN", { hour12: false })}`,
       );
     } catch {
-      setDraftNotice("⚠️ 草稿自动保存失败（本地存储不可用或已满）");
+      setDraftNotice("草稿自动保存失败（本地存储不可用或已满）");
     }
   }
 
-  /** 1 秒防抖：连续输入只在停下来后写一次 */
   function scheduleDraftSave() {
     if (!draftReady.current || savedRef.current) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
       saveTimer.current = null;
       flushDraft();
+      setWordCount(countWords(contentRef.current));
     }, DRAFT_DEBOUNCE_MS);
   }
 
-  // 卸载（切换 Tab / 退出编辑）前立即落盘，避免丢掉最后一秒输入
   useEffect(() => {
     return () => {
       if (saveTimer.current) {
@@ -165,7 +187,6 @@ export default function PostForm({
         flushDraft();
       }
     };
-    // flushDraft 只读 refs，draftKey 在实例生命周期内不变
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -185,17 +206,19 @@ export default function PostForm({
     };
     contentRef.current = pendingDraft.content;
     setEditorValue(pendingDraft.content);
-    setEditorKey((k) => k + 1); // 重新挂载 Editor，载入草稿正文
+    setWordCount(countWords(pendingDraft.content));
+    setEditorKey((k) => k + 1);
     draftReady.current = true;
     setPendingDraft(null);
     setDraftNotice("已恢复本地草稿");
+    toast.push("已恢复本地草稿", "info");
   }
 
   function discardDraft() {
     try {
       localStorage.removeItem(draftKey);
     } catch {
-      // 忽略：localStorage 不可用时没有草稿可清
+      // 忽略
     }
     draftReady.current = true;
     setPendingDraft(null);
@@ -218,17 +241,19 @@ export default function PostForm({
   const action = initial ? updatePost : createPost;
   const [state, formAction, pending] = useActionState<PostFormState, FormData>(
     action,
-    initialState
+    initialState,
   );
-  // 当前提交动作（发布 or 草稿），用于按钮文案
   const [actionType, setActionType] = useState<"publish" | "draft">("publish");
 
-  // 保存成功后：清除本地草稿，先短暂展示成功提示，再通知父组件刷新/退出编辑
   const onSavedRef = useRef(onSaved);
+  const toastRef = useRef(toast);
   useEffect(() => {
     onSavedRef.current = onSaved;
+    toastRef.current = toast;
   });
+
   useEffect(() => {
+    if (!state.message) return;
     if (state.success) {
       savedRef.current = true;
       if (saveTimer.current) {
@@ -240,19 +265,21 @@ export default function PostForm({
       } catch {
         // 忽略
       }
+      toastRef.current.push(cleanActionMessage(state.message), "success");
       const t = setTimeout(() => {
         setDraftNotice("");
         onSavedRef.current();
-      }, 800);
+      }, 650);
       return () => clearTimeout(t);
+    } else {
+      toastRef.current.push(cleanActionMessage(state.message), "error");
     }
-  }, [state.success, draftKey]);
+  }, [state, draftKey]);
 
-  // 选择本地封面图后立即直传，成功后把公开 URL 写入输入框
   async function handleCoverFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const date = new Date().toISOString().slice(0, 10); // yyyy-mm-dd
+    const date = new Date().toISOString().slice(0, 10);
     setCoverPending(true);
     setCoverMessage({ url: null, message: "", success: false });
     try {
@@ -260,25 +287,22 @@ export default function PostForm({
       if (res.success && res.url) {
         setCoverImage(res.url);
         scheduleDraftSave();
+        toast.push("封面图上传成功", "success");
+      } else if (res.message) {
+        toast.push(cleanActionMessage(res.message), "error");
       }
       setCoverMessage(res);
     } catch (err) {
-      // 兜底：直传抛异常（网络/会话等）时也要明确提示，绝不静默失败
       console.error("封面上传异常:", err);
-      setCoverMessage({
-        url: null,
-        message: `❌ 上传失败：${err instanceof Error ? err.message : "未知错误"}（请检查登录状态与网络后重试）`,
-        success: false,
-      });
+      const message = `上传失败：${err instanceof Error ? err.message : "未知错误"}`;
+      setCoverMessage({ url: null, message, success: false });
+      toast.push(message, "error");
     } finally {
       setCoverPending(false);
       e.target.value = "";
     }
   }
 
-  // 标题变化时自动生成 slug 建议（若用户还没手动改过）。
-  // 中文标题 slugify 会保留中文（如 测试1），不符合 URL slug 规范（zod 校验失败），
-  // 此时不自动生成，留空使用 id 链接；用户可手动填英文 slug。
   function handleTitleChange(value: string) {
     setTitle(value);
     if (!slug) {
@@ -288,8 +312,6 @@ export default function PostForm({
     scheduleDraftSave();
   }
 
-  // 提交前兜底：非法 slug（含中文/空格/特殊字符）自动清空，改用 id 链接；
-  // 再把编辑器最新内容写入隐藏字段（编辑期间不维护 content state，避免大文档频繁重渲染）
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     const form = e.currentTarget;
     const slugInput = form.elements.namedItem("slug");
@@ -308,87 +330,227 @@ export default function PostForm({
     }
   }
 
-  return (
-    <div className="mb-8 rounded-2xl border border-ink-700/60 bg-ink-900/50 p-8">
-      <h2 className="mb-6 flex items-center gap-3 text-xl font-bold text-fg">
-        {initial ? "✏️ 编辑文章" : "📝 写新文章"}
-        {initial && (
-          <span className="text-sm font-normal text-fg-faint">
-            #{initial.id} · 当前状态：
-            <span
-              className={
-                initial.status === "draft" ? "text-amber-400" : "text-emerald-400"
-              }
-            >
-              {initial.status === "draft" ? "草稿" : "已发布"}
-            </span>
-          </span>
-        )}
-      </h2>
+  const parsedTags = tags
+    .split(/[,，]/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const estMinutes = Math.max(1, Math.round(wordCount / 300));
+  const previewPath = slug
+    ? `/posts/${slug}`
+    : initial
+      ? `/posts/${initial.id}`
+      : "/posts/<自动 ID>";
 
-      {/* 检测到本地草稿：先让用户选择，避免直接覆盖 */}
+  return (
+    <form action={formAction} onSubmit={handleSubmit} id="post-form" className="space-y-5">
+      {initial && <input type="hidden" name="postId" value={initial.id} />}
+      <input type="hidden" name="content" defaultValue="" />
+
+      {/* 粘性顶部动作条 */}
+      <div className="admin-panel sticky top-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {onCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink-600/80 px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg"
+            >
+              <ArrowLeft size={14} />
+              返回列表
+            </button>
+          )}
+          <span className="text-sm font-semibold text-fg">
+            {initial ? `编辑文章 #${initial.id}` : "写新文章"}
+          </span>
+          {initial && (
+            <StatusBadge tone={initial.status === "draft" ? "warn" : "ok"}>
+              {initial.status === "draft" ? "草稿" : "已发布"}
+            </StatusBadge>
+          )}
+          <span className="hidden font-mono text-xs tabular-nums text-fg-faint md:inline">
+            {wordCount} 字 · 约 {estMinutes} 分钟
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {draftNotice && (
+            <span className="hidden items-center gap-1.5 text-xs text-fg-faint xl:inline-flex">
+              <CheckCircle2 size={13} className="admin-text-ok" />
+              {draftNotice}
+              <button
+                type="button"
+                onClick={clearSavedDraft}
+                className="underline hover:text-fg"
+              >
+                清除
+              </button>
+            </span>
+          )}
+
+          {initial && (
+            <a
+              href={previewPath}
+              target="_blank"
+              rel="noreferrer"
+              className="hidden items-center gap-1 rounded-lg border border-ink-600/80 px-2.5 py-1.5 text-xs text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg sm:inline-flex"
+            >
+              <Eye size={13} />
+              查看
+            </a>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setShowMeta((v) => !v)}
+            aria-expanded={showMeta}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-ink-600/80 px-2.5 py-1.5 text-xs text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg"
+          >
+            {showMeta ? <PanelRightClose size={14} /> : <PanelRightOpen size={14} />}
+            <span className="hidden sm:inline">文章属性</span>
+          </button>
+
+          <button
+            type="submit"
+            name="status"
+            value="draft"
+            disabled={pending}
+            onClick={() => setActionType("draft")}
+            className={`${btnSecondaryCls} px-3.5 py-1.5 text-xs sm:text-sm`}
+          >
+            {pending && actionType === "draft" ? (
+              <Loader2 size={14} className="animate-spin" />
+            ) : (
+              <Save size={14} />
+            )}
+            {pending && actionType === "draft" ? "保存中…" : "保存草稿"}
+          </button>
+
+          <button
+            type="submit"
+            name="status"
+            value="published"
+            disabled={pending}
+            onClick={() => setActionType("publish")}
+            className={`${btnPrimaryCls} px-4 py-1.5 text-xs sm:text-sm`}
+          >
+            {pending && actionType === "publish" ? (
+              <Loader2 size={14} className="animate-spin" />
+            ) : (
+              <Send size={14} />
+            )}
+            {pending && actionType === "publish"
+              ? "发布中…"
+              : initial
+                ? "更新并发布"
+                : "发布文章"}
+          </button>
+        </div>
+      </div>
+
+      {/* 本地草稿恢复提示 */}
       {pendingDraft && (
-        <div className="mb-6 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4">
-          <p className="flex items-center gap-2 text-sm font-medium text-amber-200">
-            <History size={15} />
-            检测到未保存的本地草稿
-          </p>
-          <p className="mt-1 text-xs text-amber-200/70">
-            {pendingDraft.savedAt
-              ? new Date(pendingDraft.savedAt).toLocaleString("zh-CN", { hour12: false })
-              : "保存时间未知"}
-            {" · "}标题：{pendingDraft.title || "（无标题）"}
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
+        <div className="admin-badge-warn flex flex-col justify-between gap-3 rounded-2xl p-4 sm:flex-row sm:items-center">
+          <div>
+            <p className="flex items-center gap-2 text-sm font-medium">
+              <History size={15} />
+              检测到未保存的本地草稿
+            </p>
+            <p className="mt-0.5 text-xs opacity-85">
+              {pendingDraft.savedAt
+                ? new Date(pendingDraft.savedAt).toLocaleString("zh-CN", { hour12: false })
+                : "保存时间未知"}
+              {" · "}标题：{pendingDraft.title || "（无标题）"}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={restoreDraft}
-              className="rounded-lg bg-amber-500/90 px-4 py-2 text-sm font-medium text-ink-950 transition-colors hover:bg-amber-400"
+              className="rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-semibold text-ink-950 transition-colors hover:bg-amber-400"
             >
               恢复草稿
             </button>
             <button
               type="button"
               onClick={discardDraft}
-              className="rounded-lg border border-amber-400/40 px-4 py-2 text-sm text-amber-200 transition-colors hover:bg-amber-500/10"
+              className="rounded-lg border border-current/30 px-3.5 py-1.5 text-xs font-medium transition-opacity hover:opacity-80"
             >
-              丢弃草稿
+              丢弃
             </button>
           </div>
         </div>
       )}
 
-      <form action={formAction} onSubmit={handleSubmit} className="space-y-5" id="post-form">
-        {initial && <input type="hidden" name="postId" value={initial.id} />}
-        {/* Editor 是 ProseMirror div 不进 FormData，提交时由 onSubmit 写入最新 Markdown */}
-        <input type="hidden" name="content" defaultValue="" />
+      {state.message && (
+        <p
+          role="status"
+          className={`text-sm ${state.success ? "admin-text-ok" : "admin-text-danger"}`}
+        >
+          {cleanActionMessage(state.message)}
+        </p>
+      )}
 
-        {/* 提交状态提示：不遮挡表单，仅显示进度文案 */}
-        {pending && (
-          <div className="flex items-center gap-2 text-sm text-fg-muted">
-            <Loader2 size={16} className="animate-spin text-brand-300" />
-            {actionType === "draft" ? "💾 正在保存草稿…" : "🚀 正在发布文章…"}
+      {/* 双栏写作画布：左侧专注正文 + 右侧属性侧栏（折叠时保留 DOM 以确保表单提交完整） */}
+      <div
+        className={`grid gap-6 ${
+          showMeta ? "lg:grid-cols-[minmax(0,1fr)_320px]" : "grid-cols-1"
+        }`}
+      >
+        <div className="admin-panel min-w-0 space-y-4 rounded-2xl p-5 sm:p-6">
+          <div>
+            <label htmlFor="post-title" className="sr-only">
+              文章标题
+            </label>
+            <input
+              id="post-title"
+              name="title"
+              type="text"
+              value={title}
+              onChange={(e) => handleTitleChange(e.target.value)}
+              placeholder="输入文章标题…"
+              className="w-full border-b border-ink-700/70 bg-transparent pb-3 text-xl font-bold text-fg placeholder:text-fg-faint focus:border-brand-400 focus:outline-none sm:text-2xl"
+            />
           </div>
-        )}
 
-        <div>
-          <label htmlFor="post-title" className="mb-2 block text-sm text-fg-muted">
-            文章标题
-          </label>
-          <input
-            id="post-title"
-            name="title"
-            type="text"
-            value={title}
-            onChange={(e) => handleTitleChange(e.target.value)}
-            placeholder="给文章起个标题..."
-            className={inputCls}
+          <Editor
+            key={editorKey}
+            ref={editorRef}
+            value={editorValue}
+            onChange={(md) => {
+              contentRef.current = md;
+              scheduleDraftSave();
+            }}
           />
+
+          {draftNotice && (
+            <div className="flex items-center justify-between text-xs text-fg-faint xl:hidden">
+              <span>{draftNotice}</span>
+              <button
+                type="button"
+                onClick={clearSavedDraft}
+                className="inline-flex items-center gap-1 underline hover:text-fg"
+              >
+                <Trash2 size={12} /> 清除草稿
+              </button>
+            </div>
+          )}
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
+        {/* 右侧文章属性侧栏 */}
+        <aside
+          className={`admin-panel h-fit space-y-5 rounded-2xl p-5 lg:sticky lg:top-24 ${
+            showMeta ? "block" : "hidden"
+          }`}
+        >
+          <div className="flex items-center justify-between border-b border-ink-700/60 pb-3">
+            <h3 className="text-sm font-semibold text-fg">文章属性与发布设置</h3>
+            <span className="font-mono text-[11px] tabular-nums text-fg-faint">
+              {estMinutes} min
+            </span>
+          </div>
+
           <div>
-            <label htmlFor="post-slug" className="mb-2 block text-sm text-fg-muted">
+            <label htmlFor="post-slug" className="mb-1.5 block text-xs font-medium text-fg-muted">
               语义化链接（slug，可选）
             </label>
             <input
@@ -401,12 +563,16 @@ export default function PostForm({
                 scheduleDraftSave();
               }}
               placeholder="my-first-post"
-              className={inputCls}
+              className={`${compactInputCls} font-mono text-xs`}
             />
+            <p className="mt-1 truncate font-mono text-[11px] text-fg-faint">
+              链接：{previewPath}
+            </p>
           </div>
+
           <div>
-            <label htmlFor="post-tags" className="mb-2 block text-sm text-fg-muted">
-              标签（逗号分隔，可选）
+            <label htmlFor="post-tags" className="mb-1.5 block text-xs font-medium text-fg-muted">
+              标签（逗号分隔）
             </label>
             <input
               id="post-tags"
@@ -418,149 +584,119 @@ export default function PostForm({
                 scheduleDraftSave();
               }}
               placeholder="Next.js, 前端, 随笔"
-              className={inputCls}
+              className={compactInputCls}
             />
+            {parsedTags.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {parsedTags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="admin-badge-accent rounded-full px-2 py-0.5 text-[11px]"
+                  >
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
-        </div>
 
-        <div>
-          <label htmlFor="post-excerpt" className="mb-2 block text-sm text-fg-muted">
-            摘要（excerpt，可选）
-          </label>
-          <input
-            id="post-excerpt"
-            name="excerpt"
-            type="text"
-            value={excerpt}
-            onChange={(e) => {
-              setExcerpt(e.target.value);
-              scheduleDraftSave();
-            }}
-            placeholder="列表卡片与分享卡片显示的摘要"
-            className={inputCls}
-          />
-        </div>
-
-        <div>
-          <label htmlFor="post-cover" className="mb-2 block text-sm text-fg-muted">
-            封面图（可选）
-          </label>
-          <div className="flex gap-2">
-            <input
-              id="post-cover"
-              name="coverImage"
-              type="text"
-              value={coverImage}
+          <div>
+            <label htmlFor="post-excerpt" className="mb-1.5 block text-xs font-medium text-fg-muted">
+              文章摘要（可选）
+            </label>
+            <textarea
+              id="post-excerpt"
+              name="excerpt"
+              rows={3}
+              value={excerpt}
               onChange={(e) => {
-                setCoverImage(e.target.value);
+                setExcerpt(e.target.value);
                 scheduleDraftSave();
               }}
-              placeholder="粘贴图片 URL，或点击右侧「本地上传」"
-              className={inputCls}
+              placeholder="列表卡片与分享卡片显示的摘要（留空则自动截取正文前段）"
+              className={`${compactInputCls} resize-y leading-relaxed`}
             />
-            <input
-              ref={coverRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
-              className="hidden"
-              onChange={handleCoverFileChange}
-            />
-            <button
-              type="button"
-              disabled={coverPending}
-              onClick={() => coverRef.current?.click()}
-              className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-ink-600 px-4 py-2.5 text-sm font-medium text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {coverPending ? (
-                <Loader2 size={15} className="animate-spin" />
-              ) : (
-                <ImagePlus size={15} />
-              )}
-              {coverPending ? "上传中…" : "本地上传"}
-            </button>
           </div>
-          {coverMessage.message && (
-            <p
-              className={`mt-1.5 text-xs ${
-                coverMessage.success ? "text-emerald-400" : "text-red-400"
-              }`}
-            >
-              {coverMessage.message}
-            </p>
-          )}
-        </div>
 
-        <div>
-          <label className="mb-2 block text-sm text-fg-muted">
-            文章内容 <span className="text-fg-faint">· Markdown / 所见即所得</span>
-          </label>
-          <Editor
-            key={editorKey}
-            ref={editorRef}
-            value={editorValue}
-            onChange={(md) => {
-              contentRef.current = md;
-              scheduleDraftSave();
-            }}
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="submit"
-            name="status"
-            value="published"
-            disabled={pending}
-            onClick={() => setActionType("publish")}
-            className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-brand-600 to-brand-500 px-6 py-3 font-medium text-white transition-colors hover:from-brand-500 hover:to-glow-400 disabled:cursor-not-allowed disabled:bg-ink-600 disabled:text-fg-faint"
-          >
-            {pending && actionType === "publish" ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : null}
-            {pending && actionType === "publish"
-              ? "发布中…"
-              : initial
-                ? "📤 更新并发布"
-                : "📝 发布"}
-          </button>
-          <button
-            type="submit"
-            name="status"
-            value="draft"
-            disabled={pending}
-            onClick={() => setActionType("draft")}
-            className="inline-flex items-center gap-2 rounded-lg border border-ink-600 px-6 py-3 font-medium text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {pending && actionType === "draft" ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : null}
-            {pending && actionType === "draft" ? "保存中…" : "💾 保存草稿"}
-          </button>
-
-          {state.message && (
-            <span
-              className={`text-sm ${
-                state.success ? "text-emerald-400" : "text-red-400"
-              }`}
-            >
-              {state.message}
-            </span>
-          )}
-
-          {draftNotice && (
-            <span className="inline-flex items-center gap-2 text-xs text-fg-faint">
-              {draftNotice}
+          <div>
+            <label htmlFor="post-cover" className="mb-1.5 block text-xs font-medium text-fg-muted">
+              封面图（可选）
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="post-cover"
+                name="coverImage"
+                type="text"
+                value={coverImage}
+                onChange={(e) => {
+                  setCoverImage(e.target.value);
+                  scheduleDraftSave();
+                }}
+                placeholder="粘贴图片 URL 或上传"
+                className={compactInputCls}
+              />
+              <input
+                ref={coverRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                className="hidden"
+                onChange={handleCoverFileChange}
+              />
               <button
                 type="button"
-                onClick={clearSavedDraft}
-                className="underline transition-colors hover:text-brand-300"
+                disabled={coverPending}
+                onClick={() => coverRef.current?.click()}
+                title="本地上传封面"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-ink-600/80 px-3 py-2 text-xs font-medium text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg disabled:opacity-45"
               >
-                清除草稿
+                {coverPending ? (
+                  <Loader2 size={14} className="animate-spin" />
+                ) : (
+                  <ImagePlus size={14} />
+                )}
+                上传
               </button>
-            </span>
-          )}
-        </div>
-      </form>
-    </div>
+            </div>
+
+            {coverMessage.message && (
+              <p
+                className={`mt-1.5 text-xs ${
+                  coverMessage.success ? "admin-text-ok" : "admin-text-danger"
+                }`}
+              >
+                {cleanActionMessage(coverMessage.message)}
+              </p>
+            )}
+
+            {coverImage && (
+              <div className="relative mt-3 overflow-hidden rounded-xl border border-ink-600/70 bg-ink-800/50">
+                <div className="aspect-[16/9] w-full overflow-hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={coverImage}
+                    alt="文章封面预览"
+                    className="h-full w-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCoverImage("");
+                    scheduleDraftSave();
+                  }}
+                  aria-label="清除封面图"
+                  className="absolute right-2 top-2 rounded-full bg-black/60 p-1 text-white transition-colors hover:bg-black/80"
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            )}
+          </div>
+        </aside>
+      </div>
+    </form>
   );
 }

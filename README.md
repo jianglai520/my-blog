@@ -141,16 +141,20 @@ my-blog/
 │   │   └── [slug]/page.tsx         # project detail (full description + links)
 │   ├── admin/
 │   │   ├── page.tsx                # admin entry (server auth, redirect if not admin)
-│   │   ├── AdminClient.tsx         # admin shell (nav + tabs + sub-modules)
-│   │   ├── PostForm.tsx            # write/edit form (TipTap + cover upload)
-│   │   ├── PostList.tsx            # post management list (edit/delete)
+│   │   ├── AdminClient.tsx         # admin workspace shell (sidebar + topbar + views)
+│   │   ├── OverviewPanel.tsx       # overview dashboard (KPIs, AI index status, pending queue)
+│   │   ├── InboxManager.tsx        # unified inbox tabs (comments / guestbook / messages)
+│   │   ├── PostForm.tsx            # distraction-free 2-col editor + metadata sidebar
+│   │   ├── PostList.tsx            # post management list (search/filter/pin/edit/delete)
 │   │   ├── CommentManager.tsx      # comment management
 │   │   ├── GuestbookManager.tsx    # guestbook management
 │   │   ├── MessageManager.tsx      # private message management (with contact)
-│   │   ├── ProjectManager.tsx      # project management (per-project save/delete + cover upload)
-│   │   ├── SkillManager.tsx        # skills management (per-skill save/delete, group order, live preview)
-│   │   ├── SettingsForm.tsx        # site settings (with avatar upload)
-│   │   └── shared.ts               # shared input styles + AdminPost type
+│   │   ├── VisitorReplyList.tsx    # visitor reply list
+│   │   ├── ProjectManager.tsx      # project management (collapsible cards + cover crop)
+│   │   ├── SkillManager.tsx        # skills management (collapsible rows, group order, preview)
+│   │   ├── SettingsForm.tsx        # site settings & resume editor
+│   │   ├── ui.tsx                  # shared toast, confirm dialog, badges, empty states
+│   │   └── shared.ts               # shared styles, route tabs & admin types
 │   ├── login/
 │   │   └── page.tsx                # login page (useActionState → Server Actions)
 │   ├── tags/[slug]/                # tag page (filter posts by tag)

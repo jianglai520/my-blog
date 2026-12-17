@@ -3,19 +3,43 @@
 import { useEffect, useRef, useState } from "react";
 import { useActionState } from "react";
 import { useRouter } from "next/navigation";
+import {
+  ChevronDown,
+  ChevronUp,
+  ImagePlus,
+  Loader2,
+  Plus,
+  Save,
+  Settings,
+  Trash2,
+  User,
+} from "lucide-react";
 import { updateSiteSettings, type SettingsState } from "@/app/actions/settings";
 import { uploadImageToStorage } from "@/lib/browser/upload";
 import type { SiteSettings } from "@/lib/site";
-import { parseResume, serializeResume, RESUME_TYPES, type ResumeItem } from "@/lib/resume";
-import { inputCls } from "./shared";
+import {
+  parseResume,
+  serializeResume,
+  RESUME_TYPES,
+  type ResumeItem,
+} from "@/lib/resume";
+import {
+  btnDangerCls,
+  btnPrimaryCls,
+  cleanActionMessage,
+  compactInputCls,
+  inputCls,
+} from "./shared";
+import { StatusBadge, useAdminToast } from "./ui";
 
 const initialSettingsState: SettingsState = { message: "", success: false };
 
 /**
- * 站点设置表单：博主名 / 简介 / GitHub / 邮箱 / 头像（上传或 URL）/ 备案号。
- * 保存后刷新路由（首页 / 关于页缓存即时生效）。
+ * 站点设置表单：分块卡片（基本资料/头像 · 社交与站点 · 在线简历经历）+ Toast 反馈。
  */
 export default function SettingsForm({ settings }: { settings: SiteSettings }) {
+  const router = useRouter();
+  const toast = useAdminToast();
   const [authorName, setAuthorName] = useState(settings.author_name);
   const [intro, setIntro] = useState(settings.intro);
   const [bio, setBio] = useState(settings.bio);
@@ -25,40 +49,54 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
   const [schoolUrl, setSchoolUrl] = useState(settings.school_url);
   const [avatarUrl, setAvatarUrl] = useState(settings.avatar_url);
   const [icp, setIcp] = useState(settings.icp);
-  const [resumeRows, setResumeRows] = useState<ResumeItem[]>(() => parseResume(settings.resume));
+  const [resumeRows, setResumeRows] = useState<ResumeItem[]>(() =>
+    parseResume(settings.resume),
+  );
+  const [expandedResumeIdx, setExpandedResumeIdx] = useState<number | null>(null);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
   const [state, formAction, pending] = useActionState<SettingsState, FormData>(
     updateSiteSettings,
-    initialSettingsState
+    initialSettingsState,
   );
 
-  // 保存成功后刷新（首页/关于页缓存）
-  const router = useRouter();
-  const savedRef = useRef(false);
+  const lastHandled = useRef<SettingsState | null>(null);
   useEffect(() => {
-    if (state.success && !savedRef.current) {
-      savedRef.current = true;
+    if (!state.message || state === lastHandled.current) return;
+    lastHandled.current = state;
+    if (state.success) {
+      toast.push(cleanActionMessage(state.message), "success");
       router.refresh();
+    } else {
+      toast.push(cleanActionMessage(state.message), "error");
     }
-  }, [state.success, router]);
+  }, [state, router, toast]);
 
-  // 简历经历行编辑：更新 / 删除 / 添加
   function updateResume(idx: number, field: keyof ResumeItem, value: string) {
-    setResumeRows((rows) => rows.map((r, i) => (i === idx ? { ...r, [field]: value } : r)));
+    setResumeRows((rows) =>
+      rows.map((r, i) => (i === idx ? { ...r, [field]: value } : r)),
+    );
   }
+
   function removeResume(idx: number) {
     setResumeRows((rows) => rows.filter((_, i) => i !== idx));
-  }
-  function addResume() {
-    setResumeRows((rows) => [
-      ...rows,
-      { type: "经历", title: "", org: "", time: "", desc: "" },
-    ]);
+    setExpandedResumeIdx((curr) =>
+      curr === idx ? null : curr != null && curr > idx ? curr - 1 : curr,
+    );
   }
 
-  // 选择头像文件 → 浏览器直传 Supabase Storage（不走 Server Action 中转，更快）
+  function addResume() {
+    setResumeRows((rows) => {
+      const next = [
+        ...rows,
+        { type: "经历" as const, title: "", org: "", time: "", desc: "" },
+      ];
+      setExpandedResumeIdx(next.length - 1);
+      return next;
+    });
+  }
+
   async function handleAvatarFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -68,29 +106,103 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
       const result = await uploadImageToStorage(file, "avatars");
       if (result.success && result.url) {
         setAvatarUrl(result.url);
-        alert("✅ 头像已上传，点击下方「保存设置」生效");
+        toast.push("头像已上传，请点击「保存设置」生效", "success");
       } else {
-        alert(result.message);
+        toast.push(cleanActionMessage(result.message), "error");
       }
     } catch (err) {
       console.error("头像上传异常:", err);
-      alert(`❌ 上传失败：${err instanceof Error ? err.message : "未知错误"}（请检查登录状态与网络后重试）`);
+      toast.push(
+        `上传失败：${err instanceof Error ? err.message : "未知错误"}（请检查登录状态与网络后重试）`,
+        "error",
+      );
     } finally {
       setAvatarUploading(false);
     }
   }
 
   return (
-    <div className="rounded-2xl border border-ink-700/60 bg-ink-900/50 p-8">
-      <h2 className="mb-6 text-xl font-bold text-fg">⚙️ 站点设置</h2>
-      <p className="mb-6 text-sm text-fg-faint">
-        这些信息会显示在首页、关于页和页脚；保存后立即生效。
-      </p>
+    <form action={formAction} className="space-y-6">
+      {/* 头部标题卡 */}
+      <div className="admin-panel flex flex-col justify-between gap-4 rounded-2xl p-6 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-3">
+          <span className="admin-badge-accent flex h-10 w-10 items-center justify-center rounded-xl">
+            <Settings size={18} />
+          </span>
+          <div>
+            <h2 className="text-lg font-bold text-fg">站点设置</h2>
+            <p className="text-xs text-fg-faint">
+              展示在首页、关于页、在线简历与页脚；保存后立即刷新生效。
+            </p>
+          </div>
+        </div>
+        <button type="submit" disabled={pending} className={btnPrimaryCls}>
+          {pending ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+          {pending ? "保存中..." : "保存设置"}
+        </button>
+      </div>
 
-      <form action={formAction} className="space-y-5">
+      {/* 区块一：基本资料与头像 */}
+      <section className="admin-panel space-y-5 rounded-2xl p-6">
+        <h3 className="text-sm font-semibold text-fg">基本资料与头像</h3>
+
+        <div className="flex flex-col gap-4 rounded-xl border border-ink-700/60 bg-ink-800/35 p-4 sm:flex-row sm:items-center">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-ink-600 bg-ink-900 text-fg-faint">
+            {avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={avatarUrl}
+                alt="博主头像预览"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <User size={24} />
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <label htmlFor="set-avatar" className="mb-1.5 block text-xs font-medium text-fg-muted">
+              头像图片（可上传或填 URL）
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="set-avatar"
+                name="avatar_url"
+                type="url"
+                value={avatarUrl}
+                onChange={(e) => setAvatarUrl(e.target.value)}
+                placeholder="https://.../avatar.png"
+                className={compactInputCls}
+              />
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={handleAvatarFile}
+                className="sr-only"
+              />
+              <button
+                type="button"
+                onClick={() => avatarInputRef.current?.click()}
+                disabled={avatarUploading}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-ink-600/80 px-3.5 py-2 text-xs font-medium text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg disabled:opacity-45"
+              >
+                {avatarUploading ? (
+                  <Loader2 size={14} className="animate-spin" />
+                ) : (
+                  <ImagePlus size={14} />
+                )}
+                {avatarUploading ? "上传中…" : "上传"}
+              </button>
+            </div>
+            <p className="mt-1 text-[11px] text-fg-faint">
+              支持 PNG / JPG / WebP，≤5MB；上传后点击「保存设置」生效。
+            </p>
+          </div>
+        </div>
+
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label htmlFor="set-author" className="mb-2 block text-sm text-fg-muted">
+            <label htmlFor="set-author" className="mb-1.5 block text-xs font-medium text-fg-muted">
               博主名字
             </label>
             <input
@@ -103,7 +215,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
             />
           </div>
           <div>
-            <label htmlFor="set-intro" className="mb-2 block text-sm text-fg-muted">
+            <label htmlFor="set-intro" className="mb-1.5 block text-xs font-medium text-fg-muted">
               一句话简介
             </label>
             <input
@@ -119,7 +231,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
         </div>
 
         <div>
-          <label htmlFor="set-bio" className="mb-2 block text-sm text-fg-muted">
+          <label htmlFor="set-bio" className="mb-1.5 block text-xs font-medium text-fg-muted">
             个人介绍（关于页）
           </label>
           <textarea
@@ -132,10 +244,15 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
             className={`${inputCls} resize-y`}
           />
         </div>
+      </section>
+
+      {/* 区块二：社交、学校与备案 */}
+      <section className="admin-panel space-y-5 rounded-2xl p-6">
+        <h3 className="text-sm font-semibold text-fg">社交与站点信息</h3>
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label htmlFor="set-github" className="mb-2 block text-sm text-fg-muted">
+            <label htmlFor="set-github" className="mb-1.5 block text-xs font-medium text-fg-muted">
               GitHub 链接
             </label>
             <input
@@ -149,7 +266,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
             />
           </div>
           <div>
-            <label htmlFor="set-email" className="mb-2 block text-sm text-fg-muted">
+            <label htmlFor="set-email" className="mb-1.5 block text-xs font-medium text-fg-muted">
               邮箱
             </label>
             <input
@@ -163,7 +280,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
             />
           </div>
           <div>
-            <label htmlFor="set-school" className="mb-2 block text-sm text-fg-muted">
+            <label htmlFor="set-school" className="mb-1.5 block text-xs font-medium text-fg-muted">
               学校
             </label>
             <input
@@ -177,7 +294,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
             />
           </div>
           <div>
-            <label htmlFor="set-school-url" className="mb-2 block text-sm text-fg-muted">
+            <label htmlFor="set-school-url" className="mb-1.5 block text-xs font-medium text-fg-muted">
               学校官网链接（可选，点击学校名可跳转）
             </label>
             <input
@@ -190,42 +307,8 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
               className={inputCls}
             />
           </div>
-          <div>
-            <label htmlFor="set-avatar" className="mb-2 block text-sm text-fg-muted">
-              头像图片（可上传或填 URL）
-            </label>
-            <div className="flex gap-2">
-              <input
-                id="set-avatar"
-                name="avatar_url"
-                type="url"
-                value={avatarUrl}
-                onChange={(e) => setAvatarUrl(e.target.value)}
-                placeholder="https://.../avatar.png"
-                className={inputCls}
-              />
-              <input
-                ref={avatarInputRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                onChange={handleAvatarFile}
-                className="sr-only"
-              />
-              <button
-                type="button"
-                onClick={() => avatarInputRef.current?.click()}
-                disabled={avatarUploading}
-                className="flex-shrink-0 rounded-lg border border-brand-400/30 px-4 py-3 text-sm text-brand-300 transition-colors hover:bg-brand-400/10 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {avatarUploading ? "上传中…" : "上传"}
-              </button>
-            </div>
-            <p className="mt-1 text-xs text-fg-faint">
-              支持 PNG / JPG / WebP，≤5MB；上传后点「保存设置」生效
-            </p>
-          </div>
-          <div>
-            <label htmlFor="set-icp" className="mb-2 block text-sm text-fg-muted">
+          <div className="sm:col-span-2">
+            <label htmlFor="set-icp" className="mb-1.5 block text-xs font-medium text-fg-muted">
               备案号（可选）
             </label>
             <input
@@ -239,102 +322,147 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
             />
           </div>
         </div>
+      </section>
 
-        {/* 简历经历：动态编辑，保存时序列化 JSON 写入隐藏字段 */}
-        <input type="hidden" name="resume" value={serializeResume(resumeRows)} />
-        <div>
-          <label className="mb-2 block text-sm text-fg-muted">
-            简历经历 <span className="text-fg-faint">（/resume 在线简历页展示，可空）</span>
-          </label>
-          <div className="space-y-3">
-            {resumeRows.length === 0 && (
-              <p className="text-sm text-fg-faint">还没有经历，点下方「添加经历」开始。</p>
-            )}
-            {resumeRows.map((item, idx) => (
-              <div
-                key={idx}
-                className="rounded-xl border border-ink-700/60 bg-ink-800/40 p-4"
-              >
-                <div className="mb-3 flex items-center justify-between">
-                  <span className="text-sm font-medium text-fg-muted">经历 #{idx + 1}</span>
-                  <button
-                    type="button"
-                    onClick={() => removeResume(idx)}
-                    aria-label={`删除经历 ${item.title || idx + 1}`}
-                    className="rounded-lg border border-red-400/30 px-2.5 py-1 text-sm text-red-400 transition-colors hover:bg-red-400/10"
-                  >
-                    ✕ 删除
-                  </button>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <select
-                    value={item.type}
-                    onChange={(e) => updateResume(idx, "type", e.target.value)}
-                    aria-label="类型"
-                    className={`${inputCls} px-3 py-2`}
-                  >
-                    {RESUME_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    value={item.time}
-                    onChange={(e) => updateResume(idx, "time", e.target.value)}
-                    placeholder="时间（如 2024.09 - 2028.06）"
-                    className={`${inputCls} px-3 py-2`}
-                  />
-                  <input
-                    value={item.title}
-                    onChange={(e) => updateResume(idx, "title", e.target.value)}
-                    placeholder="标题（如：兰州大学 计算机专业）"
-                    className={`${inputCls} px-3 py-2`}
-                  />
-                  <input
-                    value={item.org}
-                    onChange={(e) => updateResume(idx, "org", e.target.value)}
-                    placeholder="机构/公司（可选）"
-                    className={`${inputCls} px-3 py-2`}
-                  />
-                  <textarea
-                    value={item.desc}
-                    onChange={(e) => updateResume(idx, "desc", e.target.value)}
-                    placeholder="描述（一句话，可选）"
-                    rows={2}
-                    className={`${inputCls} resize-y px-3 py-2 sm:col-span-2`}
-                  />
-                </div>
-              </div>
-            ))}
+      {/* 区块三：在线简历经历 */}
+      <input type="hidden" name="resume" value={serializeResume(resumeRows)} />
+      <section className="admin-panel space-y-4 rounded-2xl p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-fg">
+              简历经历
+              <span className="ml-2 font-mono text-xs font-normal text-fg-faint">
+                （{resumeRows.length} 条 · /resume 展示）
+              </span>
+            </h3>
+            <p className="mt-0.5 text-xs text-fg-faint">
+              点击条目展开编辑；修改后请点击「保存设置」统一落库。
+            </p>
           </div>
           <button
             type="button"
             onClick={addResume}
-            className="mt-3 rounded-lg border border-brand-400/30 px-4 py-2 text-sm text-brand-300 transition-colors hover:bg-brand-400/10"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-brand-400/35 px-3 py-1.5 text-xs font-medium text-fg transition-colors hover:bg-brand-500/10"
           >
-            ➕ 添加经历
+            <Plus size={14} /> 添加经历
           </button>
-          <p className="mt-1 text-xs text-fg-faint">
-            类型可选：教育 / 经历 / 奖项；保存后 /resume 页展示。
-          </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <button
-            type="submit"
-            disabled={pending}
-            className="rounded-lg bg-gradient-to-r from-brand-600 to-brand-500 px-6 py-3 font-medium text-white transition-colors hover:from-brand-500 hover:to-glow-400 disabled:cursor-not-allowed disabled:bg-ink-600 disabled:text-fg-faint"
+        {resumeRows.length === 0 ? (
+          <p className="admin-card rounded-xl py-6 text-center text-sm text-fg-faint">
+            还没有经历，点击右上角「添加经历」开始。
+          </p>
+        ) : (
+          <div className="space-y-2.5">
+            {resumeRows.map((item, idx) => {
+              const isOpen = expandedResumeIdx === idx || !item.title.trim();
+              return (
+                <div key={idx} className="admin-card overflow-hidden rounded-xl">
+                  <div className="flex items-center justify-between gap-3 px-4 py-3">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedResumeIdx(isOpen ? null : idx)
+                      }
+                      className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                    >
+                      <StatusBadge tone="accent">{item.type}</StatusBadge>
+                      <span className="truncate text-sm font-medium text-fg">
+                        {item.title || `经历 #${idx + 1}`}
+                      </span>
+                      {item.org && (
+                        <span className="hidden truncate text-xs text-fg-muted sm:inline">
+                          · {item.org}
+                        </span>
+                      )}
+                      {item.time && (
+                        <span className="hidden shrink-0 font-mono text-xs text-fg-faint md:inline">
+                          {item.time}
+                        </span>
+                      )}
+                    </button>
+
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setExpandedResumeIdx(isOpen ? null : idx)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-ink-600/80 px-2.5 py-1 text-xs text-fg-muted hover:text-fg"
+                      >
+                        {isOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                        {isOpen ? "收起" : "编辑"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeResume(idx)}
+                        aria-label={`删除经历 ${item.title || idx + 1}`}
+                        className={btnDangerCls}
+                      >
+                        <Trash2 size={12} />
+                        删除
+                      </button>
+                    </div>
+                  </div>
+
+                  {isOpen && (
+                    <div className="grid gap-3 border-t border-ink-700/60 bg-ink-900/35 p-4 sm:grid-cols-2">
+                      <select
+                        value={item.type}
+                        onChange={(e) => updateResume(idx, "type", e.target.value)}
+                        aria-label="类型"
+                        className={compactInputCls}
+                      >
+                        {RESUME_TYPES.map((t) => (
+                          <option key={t} value={t}>
+                            {t}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        value={item.time}
+                        onChange={(e) => updateResume(idx, "time", e.target.value)}
+                        placeholder="时间（如 2024.09 - 2028.06）"
+                        className={compactInputCls}
+                      />
+                      <input
+                        value={item.title}
+                        onChange={(e) => updateResume(idx, "title", e.target.value)}
+                        placeholder="标题（如：兰州大学 计算机专业）"
+                        className={compactInputCls}
+                      />
+                      <input
+                        value={item.org}
+                        onChange={(e) => updateResume(idx, "org", e.target.value)}
+                        placeholder="机构/公司（可选）"
+                        className={compactInputCls}
+                      />
+                      <textarea
+                        value={item.desc}
+                        onChange={(e) => updateResume(idx, "desc", e.target.value)}
+                        placeholder="描述（一句话，可选）"
+                        rows={2}
+                        className={`${compactInputCls} resize-y sm:col-span-2`}
+                      />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* 底部提交状态提示 */}
+      {state.message && (
+        <div className="flex items-center justify-end gap-3">
+          <span
+            className={`text-sm ${
+              state.success ? "admin-text-ok" : "admin-text-danger"
+            }`}
           >
-            {pending ? "保存中..." : "💾 保存设置"}
-          </button>
-          {state.message && (
-            <span className={`text-sm ${state.success ? "text-emerald-400" : "text-red-400"}`}>
-              {state.message}
-            </span>
-          )}
+            {cleanActionMessage(state.message)}
+          </span>
         </div>
-      </form>
-    </div>
+      )}
+    </form>
   );
 }

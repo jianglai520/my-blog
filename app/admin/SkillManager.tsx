@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useActionState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -10,6 +10,8 @@ import {
   EyeOff,
   Loader2,
   Plus,
+  Save,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import {
@@ -25,7 +27,18 @@ import {
   SKILL_GROUPS,
   type SkillItem,
 } from "@/lib/skills";
-import { inputCls } from "./shared";
+import {
+  btnDangerCls,
+  btnPrimaryCls,
+  cleanActionMessage,
+  compactInputCls,
+} from "./shared";
+import {
+  ConfirmDialog,
+  EmptyState,
+  StatusBadge,
+  useAdminToast,
+} from "./ui";
 
 const initial: SkillsState = { message: "", success: false };
 
@@ -68,10 +81,11 @@ function reorderRows(rows: Row[], group: string, direction: "up" | "down"): Row[
 }
 
 /**
- * 技能管理：每个技能独立保存/删除，支持分组排序与实时预览。
+ * 技能管理：紧凑折叠条目 + 分组顺序调整 + 实时预览。
  */
 export default function SkillManager({ initialData }: { initialData: string }) {
   const router = useRouter();
+  const toast = useAdminToast();
   const [rows, setRows] = useState<Row[]>(() =>
     parseSkills(initialData).map((skill, i) => ({
       key: `existing-${i}-${skill.group}-${skill.name}`,
@@ -103,12 +117,18 @@ export default function SkillManager({ initialData }: { initialData: string }) {
     setRows((rs) => rs.filter((r) => r.key !== key));
   }
 
+  function syncRowData(key: string, nextData: SkillItem) {
+    setRows((rs) =>
+      rs.map((r) => (r.key === key ? { ...r, data: nextData } : r)),
+    );
+  }
+
   async function handleMoveGroup(group: string, direction: "up" | "down") {
     const before = rows;
     const after = reorderRows(rows, group, direction);
     if (after === before) return;
 
-    setRows(after); // 乐观更新
+    setRows(after);
     setMovingGroup(group);
     setGroupError("");
 
@@ -118,14 +138,17 @@ export default function SkillManager({ initialData }: { initialData: string }) {
       fd.set("direction", direction);
       const res = await moveGroup(initial, fd);
       if (!res.success) {
-        setRows(before); // 回滚
+        setRows(before);
         setGroupError(res.message);
+        toast.push(cleanActionMessage(res.message), "error");
       } else {
+        toast.push(`已调整「${group}」分组顺序`, "success");
         router.refresh();
       }
     } catch {
       setRows(before);
       setGroupError("移动失败，请稍后重试");
+      toast.push("移动失败，请稍后重试", "error");
     } finally {
       setMovingGroup(null);
     }
@@ -133,32 +156,54 @@ export default function SkillManager({ initialData }: { initialData: string }) {
 
   return (
     <div className="space-y-4">
-      {/* 工具条：预览开关 */}
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={() => setShowPreview((v) => !v)}
-          className="inline-flex items-center gap-2 rounded-lg border border-ink-600 px-3.5 py-2 text-sm text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
-        >
-          {showPreview ? <EyeOff size={15} /> : <Eye size={15} />}
-          {showPreview ? "关闭预览" : "实时预览"}
-        </button>
-        {hasUnsaved && (
-          <span className="text-xs text-amber-400">
-            有未保存的新增技能，保存后再调整分组顺序
-          </span>
-        )}
+      {/* 头部工具条 */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold text-fg">
+            技能列表
+            <span className="ml-2 font-mono text-xs font-normal text-fg-faint">
+              （共 {rows.length} 项 · 展示于 /skills）
+            </span>
+          </h2>
+          <p className="mt-0.5 text-xs text-fg-faint">
+            点击技能行展开编辑；勾选「核心」会出现在前台顶部大卡片。
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowPreview((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-ink-600/80 px-3 py-2 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
+          >
+            {showPreview ? <EyeOff size={14} /> : <Eye size={14} />}
+            {showPreview ? "关闭预览" : "实时预览"}
+          </button>
+
+          <button type="button" onClick={addRow} className={btnPrimaryCls}>
+            <Plus size={15} />
+            添加技能
+          </button>
+        </div>
       </div>
+
+      {hasUnsaved && (
+        <p className="admin-text-warn text-xs">
+          有未保存的新增技能，请先保存后再调整分组顺序。
+        </p>
+      )}
 
       {/* 分组顺序 */}
       {groups.length > 1 && (
-        <div className="rounded-xl border border-ink-700/60 bg-ink-800/40 p-3">
-          <p className="mb-2 text-xs text-fg-faint">分组顺序（前台按此顺序展示）</p>
+        <div className="admin-card rounded-xl p-3.5">
+          <p className="mb-2 text-xs text-fg-faint">
+            分组展示顺序（点击箭头即时保存）
+          </p>
           <div className="flex flex-wrap gap-2">
             {groups.map((g, i) => (
               <span
                 key={g.group}
-                className="inline-flex items-center gap-1 rounded-full border border-ink-600 bg-ink-900/50 px-2.5 py-1 text-xs text-fg-muted"
+                className="inline-flex items-center gap-1 rounded-full border border-ink-600/80 bg-ink-900/55 px-2.5 py-1 text-xs text-fg-muted"
               >
                 {g.group}
                 <button
@@ -186,26 +231,37 @@ export default function SkillManager({ initialData }: { initialData: string }) {
               </span>
             ))}
           </div>
-          {groupError && <p className="mt-2 text-xs text-red-400">{groupError}</p>}
+          {groupError && (
+            <p className="admin-text-danger mt-2 text-xs">{groupError}</p>
+          )}
         </div>
       )}
 
-      {rows.length === 0 && (
-        <p className="py-4 text-center text-sm text-fg-muted">
-          还没有技能，点下方「添加技能」开始。
-        </p>
+      {rows.length === 0 ? (
+        <EmptyState
+          icon={<Sparkles size={20} />}
+          title="还没有技能"
+          description="点击右上角「添加技能」开始构建你的技术栈图谱"
+          action={
+            <button type="button" onClick={addRow} className={btnPrimaryCls}>
+              <Plus size={15} />
+              添加技能
+            </button>
+          }
+        />
+      ) : (
+        <div className="space-y-2.5">
+          {rows.map((row, idx) => (
+            <SkillRowEditor
+              key={row.key}
+              row={row}
+              index={idx}
+              onDataChange={(next) => syncRowData(row.key, next)}
+              onDeleted={() => removeRow(row.key)}
+            />
+          ))}
+        </div>
       )}
-
-      <div className="space-y-3">
-        {rows.map((row, idx) => (
-          <SkillRowEditor
-            key={row.key}
-            row={row}
-            index={idx}
-            onDeleted={() => removeRow(row.key)}
-          />
-        ))}
-      </div>
 
       <datalist id="skill-groups-list">
         {SKILL_GROUPS.map((g) => (
@@ -213,205 +269,257 @@ export default function SkillManager({ initialData }: { initialData: string }) {
         ))}
       </datalist>
 
-      <button
-        type="button"
-        onClick={addRow}
-        className="inline-flex items-center gap-2 rounded-lg border border-brand-400/30 px-4 py-2 text-sm text-brand-300 transition-colors hover:bg-brand-400/10"
-      >
-        <Plus size={15} /> 添加技能
-      </button>
-
-      <p className="text-xs text-fg-faint">
-        每个技能独立保存；分组可自由填写（建议：前端 / 后端 / 数据库 / 工具）；
-        熟练度 1~5；勾选「核心」会出现在前台顶部大卡片。
-      </p>
-
       {showPreview && <SkillPreview skills={rows.map((r) => r.data)} />}
     </div>
   );
 }
 
-/** 单个技能编辑卡 */
+/** 单个技能折叠编辑卡 */
 function SkillRowEditor({
   row,
   index,
+  onDataChange,
   onDeleted,
 }: {
   row: Row;
   index: number;
+  onDataChange: (next: SkillItem) => void;
   onDeleted: () => void;
 }) {
+  const router = useRouter();
+  const toast = useAdminToast();
   const [data, setData] = useState<SkillItem>(row.data);
   const [originalGroup, setOriginalGroup] = useState(row.originalGroup);
   const [originalName, setOriginalName] = useState(row.originalName);
+  const [expanded, setExpanded] = useState(!row.originalName);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const [state, saveAction, pending] = useActionState<SkillsState, FormData>(
     saveSkill,
     initial,
   );
-  const [delState, delAction, delPending] = useActionState<SkillsState, FormData>(
-    deleteSkill,
-    initial,
-  );
+  const [delPending, startDelete] = useTransition();
 
-  // 保存成功后，把定位键更新为新分组/名称（支持改名后继续保存）
-  const prevSuccess = useRef(false);
+  const lastHandled = useRef<SkillsState | null>(null);
   useEffect(() => {
-    if (state.success && !prevSuccess.current) {
-      setOriginalGroup(data.group);
-      setOriginalName(data.name);
+    if (!state.message || state === lastHandled.current) return;
+    lastHandled.current = state;
+    if (state.success) {
+      queueMicrotask(() => {
+        setOriginalGroup(data.group);
+        setOriginalName(data.name);
+      });
+      toast.push(cleanActionMessage(state.message), "success");
+      router.refresh();
+    } else {
+      toast.push(cleanActionMessage(state.message), "error");
     }
-    prevSuccess.current = state.success;
-  }, [state.success, data.group, data.name]);
-
-  // 删除成功后从父列表移除（只执行一次）
-  const deletedRef = useRef(false);
-  useEffect(() => {
-    if (delState.success && !deletedRef.current) {
-      deletedRef.current = true;
-      onDeleted();
-    }
-  }, [delState.success, onDeleted]);
+  }, [state, data.group, data.name, toast, router]);
 
   function update<K extends keyof SkillItem>(field: K, value: SkillItem[K]) {
-    setData((d) => ({ ...d, [field]: value }));
+    setData((prev) => {
+      const next = { ...prev, [field]: value };
+      onDataChange(next);
+      return next;
+    });
+  }
+
+  function handleConfirmDelete() {
+    startDelete(async () => {
+      try {
+        const fd = new FormData();
+        fd.set("originalGroup", originalGroup);
+        fd.set("originalName", originalName);
+        const res = await deleteSkill(initial, fd);
+        if (res.success) {
+          setConfirmOpen(false);
+          toast.push(cleanActionMessage(res.message), "success");
+          onDeleted();
+          router.refresh();
+        } else {
+          toast.push(cleanActionMessage(res.message), "error");
+        }
+      } catch {
+        toast.push("删除失败，请稍后重试", "error");
+      }
+    });
   }
 
   return (
-    <div className="rounded-xl border border-ink-700/60 bg-ink-800/40 p-4">
-      {/* 头部：序号 + 删除 */}
-      <div className="mb-3 flex items-center justify-between">
-        <span className="text-sm font-medium text-fg-muted">
-          技能 #{index + 1}
-          {!originalName && <span className="ml-2 text-xs text-brand-400">（未保存）</span>}
-        </span>
-
-        {originalName ? (
-          <form
-            action={delAction}
-            onSubmit={(e) => {
-              if (!confirm(`确定删除技能「${originalName}」？`)) e.preventDefault();
-            }}
-          >
-            <input type="hidden" name="originalGroup" value={originalGroup} />
-            <input type="hidden" name="originalName" value={originalName} />
-            <button
-              type="submit"
-              disabled={delPending}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-red-400/30 px-2.5 py-1 text-sm text-red-400 transition-colors hover:bg-red-400/10 disabled:opacity-40"
-            >
-              {delPending ? (
-                <Loader2 size={13} className="animate-spin" />
-              ) : (
-                <Trash2 size={13} />
+    <div className="admin-card overflow-hidden rounded-xl">
+      {/* 紧凑摘要头部 */}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-ink-600/70 bg-ink-900/55 text-sm">
+            {data.icon || "✦"}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="truncate text-sm font-semibold text-fg">
+                {data.name || `未命名技能 #${index + 1}`}
+              </span>
+              <StatusBadge tone="muted">{data.group || "其他"}</StatusBadge>
+              {data.featured && <StatusBadge tone="accent">核心</StatusBadge>}
+              {!originalName && <StatusBadge tone="warn">未保存</StatusBadge>}
+            </div>
+            <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-fg-faint">
+              <span className="font-mono">
+                {"★".repeat(data.level)}
+                {"☆".repeat(5 - data.level)} {LEVEL_LABELS[data.level]}
+              </span>
+              {data.years && <span>· {data.years}</span>}
+              {data.description && (
+                <span className="truncate">· {data.description}</span>
               )}
-              删除
-            </button>
-          </form>
-        ) : (
+            </p>
+          </div>
+        </button>
+
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
-            onClick={onDeleted}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-ink-600 px-2.5 py-1 text-sm text-fg-muted transition-colors hover:border-red-400/30 hover:text-red-400"
+            onClick={() => setExpanded((v) => !v)}
+            className="inline-flex items-center gap-1 rounded-lg border border-ink-600/80 px-2.5 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg"
           >
-            <Trash2 size={13} /> 移除
+            {expanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+            {expanded ? "收起" : "编辑"}
           </button>
-        )}
+
+          {originalName ? (
+            <button
+              type="button"
+              disabled={delPending}
+              onClick={() => setConfirmOpen(true)}
+              className={btnDangerCls}
+            >
+              <Trash2 size={13} />
+              删除
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onDeleted}
+              className="inline-flex items-center gap-1 rounded-lg border border-ink-600/80 px-2.5 py-1.5 text-xs text-fg-muted hover:text-fg"
+            >
+              移除
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* 保存表单 */}
-      <form action={saveAction} className="space-y-3">
-        <input type="hidden" name="originalGroup" value={originalGroup} />
-        <input type="hidden" name="originalName" value={originalName} />
-        <input type="hidden" name="skill" value={JSON.stringify(data)} />
+      {/* 展开编辑表单 */}
+      {expanded && (
+        <form
+          action={saveAction}
+          className="space-y-3 border-t border-ink-700/60 bg-ink-900/35 p-4"
+        >
+          <input type="hidden" name="originalGroup" value={originalGroup} />
+          <input type="hidden" name="originalName" value={originalName} />
+          <input type="hidden" name="skill" value={JSON.stringify(data)} />
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <input
-            value={data.group}
-            list="skill-groups-list"
-            onChange={(e) => update("group", e.target.value)}
-            placeholder="分组（前端 / 后端 / …）"
-            className={`${inputCls} px-3 py-2`}
-          />
-          <input
-            value={data.name}
-            onChange={(e) => update("name", e.target.value)}
-            placeholder="技能名（如 Next.js）"
-            className={`${inputCls} px-3 py-2`}
-          />
-          <input
-            value={data.years ?? ""}
-            onChange={(e) => update("years", e.target.value)}
-            placeholder="经验（可选，如 3 年）"
-            className={`${inputCls} px-3 py-2`}
-          />
-          <input
-            value={data.icon ?? ""}
-            onChange={(e) => update("icon", e.target.value)}
-            placeholder="图标 emoji（可选，如 ⚛️）"
-            className={`${inputCls} px-3 py-2`}
-          />
-          <input
-            value={data.description ?? ""}
-            onChange={(e) => update("description", e.target.value)}
-            placeholder="一句话说明（可选）"
-            className={`${inputCls} px-3 py-2 sm:col-span-2`}
-          />
-        </div>
-
-        {/* 熟练度 + 核心技能 */}
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-1" aria-label={`熟练度 ${data.level}/5`}>
-            <span className="mr-1 text-xs text-fg-muted">熟练度</span>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                type="button"
-                aria-label={`熟练度 ${n}`}
-                onClick={() => update("level", n)}
-                className={`text-lg leading-none transition-transform hover:scale-125 ${
-                  n <= data.level
-                    ? "text-amber-400"
-                    : "text-ink-600 hover:text-ink-500"
-                }`}
-              >
-                ★
-              </button>
-            ))}
-            <span className="ml-1.5 text-xs text-fg-faint">
-              {LEVEL_LABELS[data.level]} {data.level}/5
-            </span>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input
+              value={data.group}
+              list="skill-groups-list"
+              onChange={(e) => update("group", e.target.value)}
+              placeholder="分组（前端 / 后端 / …）"
+              className={compactInputCls}
+            />
+            <input
+              value={data.name}
+              onChange={(e) => update("name", e.target.value)}
+              placeholder="技能名（如 Next.js）"
+              className={compactInputCls}
+            />
+            <input
+              value={data.years ?? ""}
+              onChange={(e) => update("years", e.target.value)}
+              placeholder="经验（可选，如 3 年）"
+              className={compactInputCls}
+            />
+            <input
+              value={data.icon ?? ""}
+              onChange={(e) => update("icon", e.target.value)}
+              placeholder="图标 emoji（可选，如 ⚛️）"
+              className={compactInputCls}
+            />
+            <input
+              value={data.description ?? ""}
+              onChange={(e) => update("description", e.target.value)}
+              placeholder="一句话说明（可选）"
+              className={`${compactInputCls} sm:col-span-2`}
+            />
           </div>
 
-          <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-fg-muted">
-            <input
-              type="checkbox"
-              checked={Boolean(data.featured)}
-              onChange={(e) => update("featured", e.target.checked)}
-              className="h-4 w-4 accent-brand-500"
-            />
-            核心技能（前台顶部展示）
-          </label>
-        </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex items-center gap-1" aria-label={`熟练度 ${data.level}/5`}>
+              <span className="mr-1 text-xs text-fg-muted">熟练度</span>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-label={`熟练度 ${n}`}
+                  onClick={() => update("level", n)}
+                  className={`text-lg leading-none transition-transform hover:scale-125 ${
+                    n <= data.level
+                      ? "text-amber-400"
+                      : "text-ink-600 hover:text-ink-500"
+                  }`}
+                >
+                  ★
+                </button>
+              ))}
+              <span className="ml-1.5 font-mono text-xs text-fg-faint">
+                {LEVEL_LABELS[data.level]} {data.level}/5
+              </span>
+            </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="submit"
-            disabled={pending}
-            className="rounded-lg bg-gradient-to-r from-brand-600 to-brand-500 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:from-brand-500 hover:to-glow-400 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {pending ? "保存中…" : "💾 保存此技能"}
-          </button>
-          {state.message && (
-            <span className={`text-sm ${state.success ? "text-emerald-400" : "text-red-400"}`}>
-              {state.message}
-            </span>
-          )}
-          {delState.message && !delState.success && (
-            <span className="text-sm text-red-400">{delState.message}</span>
-          )}
-        </div>
-      </form>
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-fg-muted">
+              <input
+                type="checkbox"
+                checked={Boolean(data.featured)}
+                onChange={(e) => update("featured", e.target.checked)}
+                className="h-4 w-4 accent-brand-500"
+              />
+              核心技能（前台顶部展示）
+            </label>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="submit" disabled={pending} className={btnPrimaryCls}>
+              {pending ? (
+                <Loader2 size={14} className="animate-spin" />
+              ) : (
+                <Save size={14} />
+              )}
+              {pending ? "保存中…" : "保存此技能"}
+            </button>
+            {state.message && (
+              <span
+                className={`text-xs ${
+                  state.success ? "admin-text-ok" : "admin-text-danger"
+                }`}
+              >
+                {cleanActionMessage(state.message)}
+              </span>
+            )}
+          </div>
+        </form>
+      )}
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title={`删除技能「${originalName}」？`}
+        description="删除后将从 /skills 页面移除。"
+        pending={delPending}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </div>
   );
 }
@@ -422,54 +530,60 @@ function SkillPreview({ skills }: { skills: SkillItem[] }) {
 
   if (groups.length === 0) {
     return (
-      <p className="mt-4 rounded-xl border border-ink-700/60 bg-ink-800/30 p-4 text-center text-sm text-fg-faint">
+      <p className="admin-card rounded-xl p-4 text-center text-sm text-fg-faint">
         暂无技能可预览
       </p>
     );
   }
 
   return (
-    <div className="mt-4 space-y-4">
-      <p className="text-xs text-fg-faint">实时预览（包含未保存的修改）</p>
-      {groups.map((group) => (
-        <div key={group.group} className="glass rounded-xl p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h4 className="text-sm font-semibold text-fg">{group.group}</h4>
-            <span className="text-xs text-fg-faint">{group.items.length} 项</span>
-          </div>
-          <div className="space-y-2.5">
-            {group.items.map((skill) => (
-              <div key={`${skill.group}-${skill.name}-${skill.level}`}>
-                <div className="mb-1 flex items-center justify-between gap-2 text-xs">
-                  <span className="min-w-0 truncate text-fg-muted">
-                    {skill.icon ? `${skill.icon} ` : ""}
-                    {skill.name || "（未命名）"}
-                    {skill.featured && (
-                      <span className="ml-1.5 rounded-full bg-brand-500/15 px-1.5 py-0.5 text-[10px] text-brand-300">
-                        核心
-                      </span>
-                    )}
-                  </span>
-                  <span className="flex-shrink-0 text-fg-faint">
-                    {LEVEL_LABELS[skill.level]} {skill.level}/5
-                  </span>
+    <div className="space-y-4 border-t border-ink-700/60 pt-4">
+      <p className="text-xs font-medium text-fg-faint">
+        实时预览（包含未保存的修改）
+      </p>
+      <div className="grid gap-4 md:grid-cols-2">
+        {groups.map((group) => (
+          <div key={group.group} className="admin-card rounded-xl p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <h4 className="text-sm font-semibold text-fg">{group.group}</h4>
+              <span className="font-mono text-xs text-fg-faint">
+                {group.items.length} 项
+              </span>
+            </div>
+            <div className="space-y-2.5">
+              {group.items.map((skill, idx) => (
+                <div key={`${skill.group}-${skill.name}-${idx}`}>
+                  <div className="mb-1 flex items-center justify-between gap-2 text-xs">
+                    <span className="min-w-0 truncate text-fg-muted">
+                      {skill.icon ? `${skill.icon} ` : ""}
+                      {skill.name || "（未命名）"}
+                      {skill.featured && (
+                        <StatusBadge tone="accent" className="ml-1.5">
+                          核心
+                        </StatusBadge>
+                      )}
+                    </span>
+                    <span className="shrink-0 font-mono text-fg-faint">
+                      {LEVEL_LABELS[skill.level]} {skill.level}/5
+                    </span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-ink-700/70">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-brand-500 to-glow-400"
+                      style={{ width: `${(skill.level / 5) * 100}%` }}
+                    />
+                  </div>
+                  {skill.description && (
+                    <p className="mt-1 line-clamp-1 text-[11px] text-fg-faint">
+                      {skill.description}
+                    </p>
+                  )}
                 </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-ink-800">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-brand-500 to-glow-400"
-                    style={{ width: `${(skill.level / 5) * 100}%` }}
-                  />
-                </div>
-                {skill.description && (
-                  <p className="mt-1 line-clamp-1 text-[11px] text-fg-faint">
-                    {skill.description}
-                  </p>
-                )}
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }

@@ -4,11 +4,10 @@ import Avatar from "@/app/components/Avatar";
 import { deleteVisitorReply } from "@/app/actions/replies";
 import { formatDateTime } from "@/lib/format";
 import type { Reply } from "@/db/schema";
+import { ConfirmDeleteButton } from "./ui";
 
 /**
  * 游客回复列表（后台评论 / 留言管理共用）。
- * 游客回复存在 replies 表，与博主回复字段（reply/replied_at）分开；
- * 这里只负责展示与删除，权限由 deleteVisitorReply 内的 requireAdmin() 保证。
  */
 export default function VisitorReplyList({
   replies,
@@ -20,8 +19,8 @@ export default function VisitorReplyList({
   if (!replies.length) return null;
 
   return (
-    <div className="mt-3 rounded-xl border border-ink-700/50 bg-ink-900/40 px-4 py-3">
-      <p className="mb-2 text-[11px] tracking-wide text-fg-faint">
+    <div className="mt-3 rounded-xl border border-ink-700/60 bg-ink-900/45 px-4 py-3">
+      <p className="mb-2 text-[11px] font-medium tracking-wide text-fg-faint">
         {label}（{replies.length}）
       </p>
       <ul className="space-y-2.5">
@@ -34,7 +33,7 @@ export default function VisitorReplyList({
                   avatarUrl={reply.avatar_data ?? ""}
                   size={18}
                 />
-                {reply.name}
+                <span className="font-medium text-fg-muted">{reply.name}</span>
                 <span aria-hidden="true">·</span>
                 <span className="font-mono">{formatDateTime(reply.created_at)}</span>
               </p>
@@ -42,21 +41,15 @@ export default function VisitorReplyList({
                 {reply.content}
               </p>
             </div>
-            <form
+            <ConfirmDeleteButton
+              title={`删除 ${reply.name} 的这条回复？`}
+              fieldName="replyId"
+              fieldValue={reply.id}
               action={deleteVisitorReply}
-              className="shrink-0"
-              onSubmit={(e) => {
-                if (!confirm("确定删除这条游客回复吗？")) e.preventDefault();
-              }}
-            >
-              <input type="hidden" name="replyId" value={reply.id} />
-              <button
-                type="submit"
-                className="text-[11px] text-fg-faint transition-colors hover:text-red-400"
-              >
-                删除
-              </button>
-            </form>
+              successMessage="回复已删除"
+              iconOnly
+              className="shrink-0 rounded-lg p-1.5 text-fg-faint transition-colors hover:bg-red-500/10 hover:text-red-400"
+            />
           </li>
         ))}
       </ul>
