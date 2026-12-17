@@ -201,3 +201,11 @@ Route (app)
 - `OverviewPanel` 编辑按钮改用 `btnSecondarySmCls`；后台范围内 `border-ink-600/80` 统一为 `border-ink-600`。
 - 验证：tsc、lint、125 单测、build 通过；临时 E2E 覆盖项目列表、技能列表、设置三个区块渲染与无控制台错误。
 - 剩余：PostList / PostForm / CommentManager / AdminClient 中仍有若干带差异的紧凑次级按钮（宽度、图标位置不同），后续按需继续替换或抽变体。
+
+### 第三轮：收件箱次级操作统一（2026-12-18）
+
+- 目标：评论 / 留言 / 私信 / 游客回复的“回复、删除、批量删除”操作观感一致，且不依赖 hover（键盘与触屏同样可见）。
+- 紧凑次级按钮：`PostList`、`PostForm`、`CommentManager`、`ProjectManager`、`SettingsForm` 中约 17 处内联样式替换为 `btnSecondarySmCls`；剩余 13 处是复选框、分页箭头、纯图标按钮等变体，保留独立尺寸。
+- 删除操作：游客回复的删除按钮从图标-only 改为与评论/留言/私信一致的 `ConfirmDeleteButton`（Trash 图标 +「删除」文字），统一走 `ConfirmDialog` 二次确认。
+- 交互一致性：所有删除都经过同一个确认弹窗（含焦点管理），批量删除沿用 `CommentManager` 的 `ConfirmDialog`；没有改成悬浮菜单，避免触屏与键盘用户找不到操作。
+- 验证：tsc、lint、125 单测、build 通过；`admin.spec.ts` 草稿创建/删除通过。

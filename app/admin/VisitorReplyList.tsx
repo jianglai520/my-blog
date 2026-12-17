@@ -47,8 +47,6 @@ export default function VisitorReplyList({
               fieldValue={reply.id}
               action={deleteVisitorReply}
               successMessage="回复已删除"
-              iconOnly
-              className="shrink-0 rounded-lg p-1.5 text-fg-faint transition-colors hover:bg-red-500/10 hover:text-red-400"
             />
           </li>
         ))}

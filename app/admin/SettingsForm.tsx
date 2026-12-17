@@ -26,6 +26,7 @@ import {
 import {
   btnDangerCls,
   btnPrimaryCls,
+  btnSecondarySmCls,
   cleanActionMessage,
   compactInputCls,
   inputCls,
@@ -183,7 +184,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
                 type="button"
                 onClick={() => avatarInputRef.current?.click()}
                 disabled={avatarUploading}
-                className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-ink-600 px-3.5 py-2 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg disabled:opacity-45"
+                className={`${btnSecondarySmCls} shrink-0`}
               >
                 {avatarUploading ? (
                   <Loader2 size={14} className="animate-spin" />

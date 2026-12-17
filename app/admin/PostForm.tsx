@@ -26,6 +26,7 @@ import { uploadImageToStorage, type UploadResult } from "@/lib/browser/upload";
 import { countWords, slugify } from "@/lib/format";
 import {
   btnPrimaryCls,
+  btnSecondarySmCls,
   btnSecondaryCls,
   cleanActionMessage,
   compactInputCls,
@@ -353,7 +354,7 @@ export default function PostForm({
             <button
               type="button"
               onClick={onCancel}
-              className="inline-flex items-center gap-2 rounded-lg border border-ink-600 px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
+              className={btnSecondarySmCls}
             >
               <ArrowLeft size={14} />
               返回列表

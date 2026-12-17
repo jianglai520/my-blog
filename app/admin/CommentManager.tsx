@@ -24,6 +24,7 @@ import { formatDateTime, postHref } from "@/lib/format";
 import type { Comment } from "@/lib/posts";
 import {
   btnPrimaryCls,
+  btnSecondarySmCls,
   cleanActionMessage,
   compactInputCls,
   type AdminComment,
@@ -338,7 +339,7 @@ export default function CommentManager({
               <button
                 type="button"
                 onClick={exitSelectMode}
-                className="rounded-lg border border-ink-600 px-3 py-1.5 text-xs text-fg-muted hover:text-fg"
+                className={btnSecondarySmCls}
               >
                 完成
               </button>
@@ -347,7 +348,7 @@ export default function CommentManager({
             <button
               type="button"
               onClick={() => setSelectMode(true)}
-              className="inline-flex items-center gap-2 rounded-lg border border-ink-600 px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
+              className={btnSecondarySmCls}
             >
               <CheckSquare size={14} />
               多选

@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { deletePost, batchDeletePosts, togglePin } from "@/app/actions/posts";
 import { formatDate, postHref } from "@/lib/format";
-import { btnPrimaryCls, compactInputCls, type AdminPost } from "./shared";
+import { btnPrimaryCls, btnSecondarySmCls, compactInputCls, type AdminPost } from "./shared";
 import {
   ConfirmDeleteButton,
   ConfirmDialog,
@@ -267,7 +267,7 @@ export default function PostList({
               <button
                 type="button"
                 onClick={exitSelectMode}
-                className="rounded-lg border border-ink-600 px-3 py-1.5 text-xs text-fg-muted transition-colors hover:text-fg"
+                className={btnSecondarySmCls}
               >
                 完成
               </button>
@@ -277,7 +277,7 @@ export default function PostList({
               <button
                 type="button"
                 onClick={() => setSelectMode(true)}
-                className="inline-flex items-center gap-2 rounded-lg border border-ink-600 px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
+                className={btnSecondarySmCls}
               >
                 <CheckSquare size={14} />
                 多选
@@ -311,7 +311,7 @@ export default function PostList({
                 setQuery("");
                 setFilter("all");
               }}
-              className="rounded-lg border border-ink-600 px-3 py-1.5 text-xs text-fg-muted hover:text-fg"
+              className={btnSecondarySmCls}
             >
               重置筛选
             </button>
