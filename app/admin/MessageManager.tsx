@@ -3,12 +3,14 @@
 import { useState } from "react";
 import { Copy, Mail, Search, X } from "lucide-react";
 import { deleteMessage } from "@/app/actions/messages";
+import { setInboxHandled } from "@/app/actions/admin";
 import { formatDateTime } from "@/lib/format";
 import type { Message } from "@/db/schema";
 import { compactInputCls } from "./shared";
 import {
   ConfirmDeleteButton,
   EmptyState,
+  HandledToggleButton,
   StatusBadge,
   useAdminToast,
 } from "./ui";
@@ -93,6 +95,7 @@ export default function MessageManager({ messages }: { messages: Message[] }) {
                 <div className="min-w-0 flex-1">
                   <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
                     <span className="font-semibold text-fg">{message.name}</span>
+                    {message.handled_at && <StatusBadge tone="muted">已处理</StatusBadge>}
                     {message.contact && (
                       <button
                         type="button"
@@ -116,14 +119,22 @@ export default function MessageManager({ messages }: { messages: Message[] }) {
                   </p>
                 </div>
 
-                <ConfirmDeleteButton
-                  title={`删除来自 ${message.name} 的私信？`}
-                  description="删除后无法恢复。"
-                  fieldName="messageId"
-                  fieldValue={message.id}
-                  action={deleteMessage}
-                  successMessage="私信已删除"
-                />
+                <div className="flex shrink-0 items-center gap-2">
+                  <HandledToggleButton
+                    handled={Boolean(message.handled_at)}
+                    kind="message"
+                    id={message.id}
+                    action={setInboxHandled}
+                  />
+                  <ConfirmDeleteButton
+                    title={`删除来自 ${message.name} 的私信？`}
+                    description="删除后无法恢复。"
+                    fieldName="messageId"
+                    fieldValue={message.id}
+                    action={deleteMessage}
+                    successMessage="私信已删除"
+                  />
+                </div>
               </div>
             </div>
           ))}

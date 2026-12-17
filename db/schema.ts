@@ -59,6 +59,8 @@ export const comments = pgTable("comments", {
   // 博主回复：reply 为空表示未回复
   reply: text("reply"),
   replied_at: timestamp("replied_at", { withTimezone: true, mode: "string" }),
+  // 博主手动标记已处理（null = 未处理）；待处理 = 未回复且未标记
+  handled_at: timestamp("handled_at", { withTimezone: true, mode: "string" }),
   created_at: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
 });
 
@@ -75,6 +77,8 @@ export const guestbookMessages = pgTable("guestbook_messages", {
   // 博主回复：reply 为空表示未回复
   reply: text("reply"),
   replied_at: timestamp("replied_at", { withTimezone: true, mode: "string" }),
+  // 博主手动标记已处理（null = 未处理）；待处理 = 未回复且未标记
+  handled_at: timestamp("handled_at", { withTimezone: true, mode: "string" }),
   created_at: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
 });
 
@@ -97,6 +101,8 @@ export const messages = pgTable("messages", {
   contact: text("contact"), // 可选联系方式（邮箱/微信等）
   content: text("content").notNull(),
   ip: text("ip"),
+  // 博主手动标记已处理（null = 未处理）
+  handled_at: timestamp("handled_at", { withTimezone: true, mode: "string" }),
   created_at: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
 });
 

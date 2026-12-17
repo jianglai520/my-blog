@@ -19,6 +19,7 @@ import {
   type GuestbookFormState,
   type GuestbookReplyState,
 } from "@/app/actions/guestbook";
+import { setInboxHandled } from "@/app/actions/admin";
 import { formatDateTime } from "@/lib/format";
 import type { GuestbookMessage } from "@/db/schema";
 import {
@@ -29,6 +30,7 @@ import {
 } from "./shared";
 import {
   ConfirmDeleteButton,
+  HandledToggleButton,
   EmptyState,
   StatusBadge,
   useAdminToast,
@@ -257,11 +259,12 @@ export default function GuestbookManager({
   const [filter, setFilter] = useState<ReplyFilter>("all");
 
   const normalizedQuery = query.trim().toLowerCase();
-  const isUnreplied = (m: AdminGuestbookMessage) => !m.reply?.trim() && !m.is_admin;
+  const isPending = (m: AdminGuestbookMessage) =>
+    !m.reply?.trim() && !m.is_admin && !m.handled_at;
 
   const filtered = messages.filter((msg) => {
-    if (filter === "pending" && !isUnreplied(msg)) return false;
-    if (filter === "replied" && isUnreplied(msg)) return false;
+    if (filter === "pending" && !isPending(msg)) return false;
+    if (filter === "replied" && isPending(msg)) return false;
     if (!normalizedQuery) return true;
     return (
       msg.name.toLowerCase().includes(normalizedQuery) ||
@@ -271,8 +274,8 @@ export default function GuestbookManager({
 
   const filterTabs: { key: ReplyFilter; label: string; count: number }[] = [
     { key: "all", label: "全部", count: messages.length },
-    { key: "pending", label: "待回复", count: messages.filter(isUnreplied).length },
-    { key: "replied", label: "已处理", count: messages.filter((m) => !isUnreplied(m)).length },
+    { key: "pending", label: "待处理", count: messages.filter(isPending).length },
+    { key: "replied", label: "已处理", count: messages.filter((m) => !isPending(m)).length },
   ];
 
   return (
@@ -343,7 +346,7 @@ export default function GuestbookManager({
       ) : (
         <div className="space-y-3">
           {filtered.map((message) => {
-            const unreplied = isUnreplied(message);
+            const unreplied = isPending(message);
             return (
               <div
                 key={message.id}
@@ -356,7 +359,10 @@ export default function GuestbookManager({
                     <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
                       <span className="font-semibold text-fg">{message.name}</span>
                       {message.is_admin && <StatusBadge tone="accent">博主</StatusBadge>}
-                      {unreplied && <StatusBadge tone="warn">待回复</StatusBadge>}
+                      {unreplied && <StatusBadge tone="warn">待处理</StatusBadge>}
+                      {message.handled_at && !message.reply?.trim() && (
+                        <StatusBadge tone="muted">已处理</StatusBadge>
+                      )}
                       <span className="font-mono text-xs text-fg-faint">
                         {formatDateTime(message.created_at)}
                       </span>
@@ -369,14 +375,24 @@ export default function GuestbookManager({
                     <VisitorReplyList replies={message.replies} />
                   </div>
 
-                  <ConfirmDeleteButton
-                    title={`删除 ${message.name} 的留言？`}
-                    description="关联的游客回复也将一并删除。"
-                    fieldName="messageId"
-                    fieldValue={message.id}
-                    action={deleteGuestbookMessage}
-                    successMessage="留言已删除"
-                  />
+                  <div className="flex shrink-0 items-center gap-2">
+                    {!message.is_admin && !message.reply?.trim() && (
+                      <HandledToggleButton
+                        handled={Boolean(message.handled_at)}
+                        kind="guestbook"
+                        id={message.id}
+                        action={setInboxHandled}
+                      />
+                    )}
+                    <ConfirmDeleteButton
+                      title={`删除 ${message.name} 的留言？`}
+                      description="关联的游客回复也将一并删除。"
+                      fieldName="messageId"
+                      fieldValue={message.id}
+                      action={deleteGuestbookMessage}
+                      successMessage="留言已删除"
+                    />
+                  </div>
                 </div>
               </div>
             );

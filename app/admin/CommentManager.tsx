@@ -20,6 +20,7 @@ import {
   replyComment,
   type CommentReplyState,
 } from "@/app/actions/comments";
+import { setInboxHandled } from "@/app/actions/admin";
 import { formatDateTime, postHref } from "@/lib/format";
 import type { Comment } from "@/lib/posts";
 import {
@@ -33,6 +34,7 @@ import {
 import {
   ConfirmDeleteButton,
   ConfirmDialog,
+  HandledToggleButton,
   EmptyState,
   StatusBadge,
   useAdminToast,
@@ -192,11 +194,12 @@ export default function CommentManager({
   }
 
   const normalizedQuery = query.trim().toLowerCase();
-  const isUnreplied = (c: AdminComment) => !c.reply?.trim() && !c.is_admin;
+  const isPendingComment = (c: AdminComment) =>
+    !c.reply?.trim() && !c.is_admin && !c.handled_at;
 
   const filtered = comments.filter((comment) => {
-    if (filter === "pending" && !isUnreplied(comment)) return false;
-    if (filter === "replied" && isUnreplied(comment)) return false;
+    if (filter === "pending" && !isPendingComment(comment)) return false;
+    if (filter === "replied" && isPendingComment(comment)) return false;
     if (!normalizedQuery) return true;
     const postTitle = postById.get(comment.post_id)?.title ?? "";
     return (
@@ -257,8 +260,8 @@ export default function CommentManager({
 
   const filterTabs: { key: ReplyFilter; label: string; count: number }[] = [
     { key: "all", label: "全部", count: comments.length },
-    { key: "pending", label: "待回复", count: comments.filter(isUnreplied).length },
-    { key: "replied", label: "已处理", count: comments.filter((c) => !isUnreplied(c)).length },
+    { key: "pending", label: "待处理", count: comments.filter(isPendingComment).length },
+    { key: "replied", label: "已处理", count: comments.filter((c) => !isPendingComment(c)).length },
   ];
 
   return (
@@ -367,7 +370,7 @@ export default function CommentManager({
         <div className="space-y-3">
           {filtered.map((comment) => {
             const post = postById.get(comment.post_id);
-            const unreplied = isUnreplied(comment);
+            const unreplied = isPendingComment(comment);
 
             return (
               <div
@@ -381,7 +384,10 @@ export default function CommentManager({
                     <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
                       <span className="font-semibold text-fg">{comment.name}</span>
                       {comment.is_admin && <StatusBadge tone="accent">博主</StatusBadge>}
-                      {unreplied && <StatusBadge tone="warn">待回复</StatusBadge>}
+                      {unreplied && <StatusBadge tone="warn">待处理</StatusBadge>}
+                      {comment.handled_at && !comment.reply?.trim() && (
+                        <StatusBadge tone="muted">已处理</StatusBadge>
+                      )}
                       <span className="font-mono text-xs text-fg-faint">
                         {formatDateTime(comment.created_at)}
                       </span>
@@ -412,6 +418,14 @@ export default function CommentManager({
                         onChange={() => toggle(comment.id)}
                         aria-label={`选择 ${comment.name} 的评论`}
                         className="h-4 w-4 accent-brand-500"
+                      />
+                    )}
+                    {!comment.is_admin && !comment.reply?.trim() && (
+                      <HandledToggleButton
+                        handled={Boolean(comment.handled_at)}
+                        kind="comment"
+                        id={comment.id}
+                        action={setInboxHandled}
                       />
                     )}
                     <ConfirmDeleteButton

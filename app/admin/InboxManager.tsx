@@ -61,6 +61,7 @@ export default function InboxManager({
       key: "messages",
       label: "站内私信",
       total: counts.messages,
+      pending: counts.pendingMessages,
       icon: Mail,
     },
   ];

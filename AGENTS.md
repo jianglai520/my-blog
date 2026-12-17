@@ -77,12 +77,12 @@ node scripts/optimize-storage-images.mjs --apply   # 备份原图后覆盖压缩
 
 ## 数据库迁移
 
-- 迁移脚本在 `supabase/migrations/`（**0001~0028**，幂等），**手动在 Supabase SQL Editor 执行**
+- 迁移脚本在 `supabase/migrations/`（**0001~0030**，幂等），**手动在 Supabase SQL Editor 执行**
 - **新表必须同时配「表级 GRANT + RLS 策略」**；公开读/写路径要用 **anon（未登录）身份**测试，不能只用登录态
 - **匿名列级权限**：0026 已收回 anon 对 `comments` / `guestbook_messages` / `replies` 的表级 SELECT，改为按列授权（排除 `ip`），**已在生产库执行**。给这三张表新增「匿名可读」列时，必须同步改 `0026_column_privileges.sql` 的列清单；公开页面本身走 Drizzle，不依赖该授权。校验时只筛 `privilege_type = 'SELECT'`，否则 INSERT/REFERENCES 会被按列展开造成误报
 - 旧表结构变更：`create table if not exists` 不补已存在表，需显式 `ALTER TABLE`
 - 涉及安全函数（RPC）时：`security definer` + `set search_path = public`，并 `revoke ... from public` 后只 grant 必要角色
-- 近期新增：`site_visits`（UV）、`rate_limit_events`（限流）、`post_views`（浏览量去重）、trgm 检索索引（0019）；0024 为 `post-images` 增加管理员 UPDATE 策略（覆盖上传）；0025 增加评论/留言头像 `avatar_data` 与 `replies` 表（游客回复）；0027 增加 `guestbook_messages.is_admin`（博主主动发布的留言，前台显示「博主」标识）；0028 增加 `comments.is_admin`（博主登录后发表的评论，前台显示「博主」徽标，头像取站点设置）
+- 近期新增：`site_visits`（UV）、`rate_limit_events`（限流）、`post_views`（浏览量去重）、trgm 检索索引（0019）；0024 为 `post-images` 增加管理员 UPDATE 策略（覆盖上传）；0025 增加评论/留言头像 `avatar_data` 与 `replies` 表（游客回复）；0027 增加 `guestbook_messages.is_admin`（博主主动发布的留言，前台显示「博主」标识）；0028 增加 `comments.is_admin`（博主登录后发表的评论，前台显示「博主」徽标，头像取站点设置）；0029 增加 `handled_at`（互动手动已处理状态）；0030 为 `messages` 增加管理员 UPDATE 策略
 
 ## 安全约定
 
@@ -136,6 +136,7 @@ node scripts/optimize-storage-images.mjs --apply   # 备份原图后覆盖压缩
   - `Vercel部署全流程.md`：构建、路由渲染、环境变量、缓存、区域、排障
   - `存储孤儿文件说明.md`：Storage 生命周期
 - 每次功能或修复后，同步更新对应文档（工程化可交付）
+- **互动待处理口径**：待处理 = 评论/留言未回复且未标记 `handled_at` 且非博主 + 私信 `handled_at` 为空；`AdminCounts.pendingComments / pendingGuestbook / pendingMessages` 与后台筛选必须保持同一口径
 - **后台数据按需加载**：后台首屏只传`getAdminPendingInbox()`的待处理样本与 `AdminCounts`（含 `pendingComments` / `pendingGuestbook`）；完整收件箱由 Server Action `loadAdminInbox()` 在进入收件箱时加载。概览实时指标用 `getAdminLiveMetrics()`，不要改回公开页的 24h 缓存
 - **后台视觉 token**：正文只用 `text-xs`(12) / `text-sm`(14) / `text-base`(16)，图标只用 `size={14/16/18}`；面板用 `admin-panel`，列表项用分隔线不再套卡片；新增组件优先复用 `shared.ts` 的按钮常量与 `ui.tsx` 的 `EmptyState` / `StatusBadge`
 - **后台表单原语**：新区块用 `ui.tsx` 的 `SectionHeader`（标题/说明/操作）与 `FormSection`（面板 + 内边距 + 头部）；紧凑次级按钮用 `shared.ts` 的 `btnSecondarySmCls`，不要继续手写 border-ink + px/py 组合

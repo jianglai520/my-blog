@@ -35,10 +35,12 @@ export type AdminCounts = {
   comments: number;
   guestbook: number;
   messages: number;
-  /** 未回复且非博主的评论数 */
+  /** 未回复、未处理且非博主的评论数 */
   pendingComments: number;
-  /** 未回复且非博主的留言数 */
+  /** 未回复、未处理且非博主的留言数 */
   pendingGuestbook: number;
+  /** 未标记已处理的私信数 */
+  pendingMessages: number;
 };
 
 /** 从 `?tab=` 参数解析后台初始视图（服务端页面与浏览器前进/后退共用） */

@@ -82,7 +82,7 @@ export default function OverviewPanel({
     ...unrepliedComments.map((c) => ({
       id: `c-${c.id}`,
       kind: "comments" as const,
-      kindLabel: "评论待回",
+      kindLabel: "评论待处理",
       author: c.name,
       content: c.content,
       createdAt: c.created_at,
@@ -91,7 +91,7 @@ export default function OverviewPanel({
     ...unrepliedGuestbook.map((g) => ({
       id: `g-${g.id}`,
       kind: "guestbook" as const,
-      kindLabel: "留言待回",
+      kindLabel: "留言待处理",
       author: g.name,
       content: g.content,
       createdAt: g.created_at,
@@ -204,7 +204,7 @@ export default function OverviewPanel({
             {pendingInboxTotal}
           </p>
           <p className="mt-2 text-xs text-fg-faint">
-            评论 {pendingCounts.comments} 待回 · 留言 {pendingCounts.guestbook} 待回 · 私信{" "}
+            待处理：评论 {pendingCounts.comments} · 留言 {pendingCounts.guestbook} · 私信{" "}
             {pendingCounts.messages}
           </p>
         </button>
@@ -294,7 +294,7 @@ export default function OverviewPanel({
             <div className="mb-3 flex items-end justify-between gap-3">
               <div>
                 <h3 className="text-base font-semibold text-fg">待处理互动</h3>
-                <p className="mt-1 text-xs text-fg-faint">未回复的评论、留言与站内私信</p>
+                <p className="mt-1 text-xs text-fg-faint">未回复且未标记已处理的评论、留言与私信</p>
               </div>
               <button
                 type="button"

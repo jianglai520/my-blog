@@ -40,10 +40,12 @@ export type AdminCounts = {
   comments: number;
   guestbook: number;
   messages: number;
-  /** 未回复且非博主的评论数 */
+  /** 未回复、未处理且非博主的评论数 */
   pendingComments: number;
-  /** 未回复且非博主的留言数 */
+  /** 未回复、未处理且非博主的留言数 */
   pendingGuestbook: number;
+  /** 未标记已处理的私信数 */
+  pendingMessages: number;
 };
 
 type RawPostRow = Omit<AdminPostRow, "post_tags"> & {
@@ -90,12 +92,15 @@ export async function getAdminPostsAndCounts(): Promise<{
         (select count(*)::int from messages) as messages,
         (
           select count(*)::int from comments
-          where coalesce(btrim(reply), '') = '' and is_admin = false
+          where coalesce(btrim(reply), '') = '' and is_admin = false and handled_at is null
         ) as pending_comments,
         (
           select count(*)::int from guestbook_messages
-          where coalesce(btrim(reply), '') = '' and is_admin = false
-        ) as pending_guestbook
+          where coalesce(btrim(reply), '') = '' and is_admin = false and handled_at is null
+        ) as pending_guestbook,
+        (
+          select count(*)::int from messages where handled_at is null
+        ) as pending_messages
     `),
   ]);
 
@@ -122,6 +127,7 @@ export async function getAdminPostsAndCounts(): Promise<{
       messages: Number(countsRow.messages ?? 0),
       pendingComments: Number(countsRow.pending_comments ?? 0),
       pendingGuestbook: Number(countsRow.pending_guestbook ?? 0),
+      pendingMessages: Number(countsRow.pending_messages ?? 0),
     },
   };
 }
@@ -182,7 +188,11 @@ export async function getAdminPendingInbox(): Promise<{
       .select()
       .from(comments)
       .where(
-        and(sql`coalesce(btrim(${comments.reply}), '') = ''`, eq(comments.is_admin, false)),
+        and(
+          sql`coalesce(btrim(${comments.reply}), '') = ''`,
+          eq(comments.is_admin, false),
+          sql`${comments.handled_at} is null`,
+        ),
       )
       .orderBy(desc(comments.created_at))
       .limit(6),
@@ -193,11 +203,17 @@ export async function getAdminPendingInbox(): Promise<{
         and(
           sql`coalesce(btrim(${guestbookMessages.reply}), '') = ''`,
           eq(guestbookMessages.is_admin, false),
+          sql`${guestbookMessages.handled_at} is null`,
         ),
       )
       .orderBy(desc(guestbookMessages.created_at))
       .limit(6),
-    db.select().from(messages).orderBy(desc(messages.created_at)).limit(6),
+    db
+      .select()
+      .from(messages)
+      .where(sql`${messages.handled_at} is null`)
+      .orderBy(desc(messages.created_at))
+      .limit(6),
   ]);
 
   return {

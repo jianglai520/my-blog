@@ -21,7 +21,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import { btnDangerCls, btnSecondaryCls } from "./shared";
+import { btnDangerCls, btnSecondaryCls, btnSecondarySmCls } from "./shared";
 
 /* ================= Toast 通知系统 ================= */
 
@@ -453,5 +453,32 @@ export function FormSection({
       )}
       {children}
     </section>
+  );
+}
+
+/**
+ * 互动收件箱的「标记已处理 / 恢复待处理」按钮。
+ * 使用 Server Action 表单提交，不弹确认；待处理计数由服务端 AdminCounts 驱动刷新。
+ */
+export function HandledToggleButton({
+  handled,
+  kind,
+  id,
+  action,
+}: {
+  handled: boolean;
+  kind: "comment" | "guestbook" | "message";
+  id: number;
+  action: (formData: FormData) => Promise<void>;
+}) {
+  return (
+    <form action={action}>
+      <input type="hidden" name="kind" value={kind} />
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="handled" value={handled ? "0" : "1"} />
+      <button type="submit" className={btnSecondarySmCls}>
+        {handled ? "恢复待处理" : "标记已处理"}
+      </button>
+    </form>
   );
 }

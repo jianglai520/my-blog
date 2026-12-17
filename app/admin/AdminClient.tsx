@@ -157,8 +157,9 @@ function AdminWorkspace({
 
   const isEditorOpen = tab === "posts" && editorMode.kind !== "closed";
 
-  // 私信没有已读状态，不计入“待处理”；只统计未回复的评论与留言
-  const pendingInboxCount = counts.pendingComments + counts.pendingGuestbook;
+  // 待处理 = 未回复且未手动标记已处理的评论/留言 + 未处理的私信
+  const pendingInboxCount =
+    counts.pendingComments + counts.pendingGuestbook + counts.pendingMessages;
 
   // 按需加载收件箱：进入收件箱视图或计数变化（操作后 router.refresh）时重新拉取
   useEffect(() => {
@@ -182,6 +183,7 @@ function AdminWorkspace({
     tab,
     counts.pendingComments,
     counts.pendingGuestbook,
+    counts.pendingMessages,
     counts.comments,
     counts.guestbook,
     counts.messages,
@@ -511,7 +513,7 @@ function AdminWorkspace({
               pendingCounts={{
                 comments: counts.pendingComments,
                 guestbook: counts.pendingGuestbook,
-                messages: counts.messages,
+                messages: counts.pendingMessages,
               }}
               storageUsage={storageUsage}
               visitStats={visitStats}
