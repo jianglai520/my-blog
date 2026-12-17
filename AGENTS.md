@@ -23,7 +23,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **浏览器端零数据库写权限**；**绝不使用 `service_role` key**（会绕过 RLS）
 - 连接池：`lib/db.ts` 用 `pg` 驱动 + globalThis 缓存（生产模式也必须复用）；`next build` 默认多 worker，构建期连接池 `max=2`，并在 `next.config.ts` 限制 `experimental.cpus=4`，避免并发静态页打满 Supabase 连接池
 - **列表/搜索不要查整篇正文**：只 select 必要列；无摘要时的兜底用 `left(content, 500)`；阅读时长读 `posts.reading_minutes`、字数读 `posts.word_count`（发布/编辑时写入，历史数据用 `scripts/backfill-reading-time.mjs` 回填）
-- **后台列表只传文章元数据**：编辑时通过 `getPostContent` Server Action 按需取正文；后台 Tab 用客户端状态即时切换，文章/评论/留言/私信首次并行加载，切换不再走服务端导航
+- **后台列表只传文章元数据**：编辑时通过 `getPostContent` Server Action 按需取正文；后台视图切换用客户端状态（`pushState` 同步 `?tab=`，监听 `popstate`）；首屏只传待处理样本，完整收件箱由 `loadAdminInbox()` 在进入收件箱时按需加载，计数来自服务端 `AdminCounts`
 - **页面默认用 ISR**（`export const revalidate = 86400`）；只有必须读取 cookie / 实时请求数据时才用 `force-dynamic`。不要为了“数据最新”滥用 `force-dynamic`，也不要缩短到 60 秒：爬虫会把每次过期访问都变成一次完整重渲染，直接烧 Fluid CPU 与 ISR 写入额度。内容变更应靠 `revalidatePath` / `updateTag` 主动失效
 - **分页优先用路径参数**（`/page/N`、`/tags/[slug]/page/N`）；不要让页面读取 `searchParams`，否则会失去静态化与预取，爬虫访问会直接消耗函数 CPU
 - **外部字体 CSS 不得阻塞渲染**：等页面 `load` 后再异步注入（`media="print"` → `onload` 切 `all`），不要把 Google Fonts 的 `<link rel="stylesheet">` 直接放 `<head>`

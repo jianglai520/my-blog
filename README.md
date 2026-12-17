@@ -99,7 +99,7 @@ npm run eval:rag  # RAG retrieval eval (Recall@5 / MRR / P95)
 | 📤 **Share button** | Post sharing: copy link / Weibo / QQ / X |
 | 🔍 **Search enhancement** | In-page query input + **keyword highlighting** + compact list |
 | 🔐 Login | Supabase Auth email login (single admin) |
-| 🛡️ Admin dashboard | Server-side auth; post management (publish/edit/delete/draft/**bulk delete**/**pin-unpin**) + **comment management** (single/bulk delete); editor/project/skill panels lazy-loaded, and writing autosaves to localStorage (1s debounce) |
+| 🛡️ Admin dashboard | Server-side auth; **overview** (live metrics / AI index & storage / pending queue), **posts** (publish/edit/delete/draft/**bulk delete**/**pin-unpin**), **inbox** (comments / guestbook / messages, loaded on demand), **projects & skills**, **site & resume**; editor and project/skill panels lazy-loaded, writing autosaves to localStorage (1s debounce) |
 | 🌐 Custom domain | jianglai520.com bound to Vercel |
 
 ---
