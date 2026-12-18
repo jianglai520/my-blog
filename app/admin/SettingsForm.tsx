@@ -131,7 +131,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
             <Settings size={18} />
           </span>
           <div>
-            <h2 className="text-base font-bold text-fg">站点设置</h2>
+            <h2 className="text-base font-semibold text-fg">站点设置</h2>
             <p className="text-xs text-fg-faint">
               展示在首页、关于页、在线简历与页脚；保存后立即刷新生效。
             </p>

@@ -509,7 +509,7 @@ export default function PostForm({
               value={title}
               onChange={(e) => handleTitleChange(e.target.value)}
               placeholder="输入文章标题…"
-              className="w-full border-b border-ink-700/70 bg-transparent pb-3 text-xl font-bold text-fg placeholder:text-fg-faint focus:border-brand-400 focus:outline-none sm:text-2xl"
+              className="w-full border-b border-ink-700/70 bg-transparent pb-3 font-display text-xl font-semibold text-fg placeholder:text-fg-faint focus:border-brand-400 focus:outline-none sm:text-2xl"
             />
           </div>
 

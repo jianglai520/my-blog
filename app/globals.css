@@ -760,7 +760,8 @@ body::after {
 }
 
 /* ================= 后台工作台（.admin-shell） =================
-   配色与字体参考 2029-就业预告.html：白纸蓝字 + 蓝色强调，正文思源黑体、标题思源宋体。
+   配色与字体参考 2029-就业预告.html：
+   浅色 = 纸白底 + 深蓝字 + 蓝色强调；深色 = 夜蓝底 + 浅蓝白字。
    只在 .admin-shell 作用域覆盖语义变量，不影响前台主题 */
 
 body:has(.admin-shell) .site-header,
@@ -773,9 +774,13 @@ body:has(.admin-shell) > div {
   min-height: 100vh;
 }
 
-/* 后台固定为纸白底（不跟随 data-theme），并关掉前台的青绿光斑 */
+/* 画布底色跟随后台主题，并关掉前台的青绿光斑 */
 body:has(.admin-shell) {
   background-color: #f5f7fb;
+}
+
+:root[data-theme="dark"] body:has(.admin-shell) {
+  background-color: #0b1733;
 }
 
 body:has(.admin-shell)::before,
@@ -784,7 +789,9 @@ body:has(.admin-shell)::after {
 }
 
 .admin-shell {
-  /* 语义变量覆盖：纸白底 + 深蓝字 + 蓝色品牌 */
+  color-scheme: light;
+
+  /* 浅色：纸白底 + 深蓝字 + 蓝色品牌 */
   --color-ink-950: #f5f7fb;
   --color-ink-900: #ffffff;
   --color-ink-800: #f4f7fc;
@@ -812,12 +819,19 @@ body:has(.admin-shell)::after {
   --shadow-glow: 0 0 24px 0 rgba(54, 95, 186, 0.22);
   --shadow-glow-lg: 0 0 48px 0 rgba(74, 130, 225, 0.26);
 
-  /* 字体：正文无衬线、标题衬线（与参考页一致） */
+  /* 后台表面：侧栏/面板/卡片统一走这三组变量 */
+  --admin-surface: #ffffff;
+  --admin-surface-2: #f7f9fd;
+  --admin-border: #dbe4f4;
+  --admin-border-soft: #e1e8f6;
+  --admin-shadow: 0 10px 30px rgba(21, 37, 67, 0.06);
+
+  /* 字体：正文黑体、主标题宋体 */
   --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Heiti SC", sans-serif;
   --font-display: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "STZhongsong", serif;
   font-family: var(--font-sans);
   color: var(--color-fg);
-  background-color: #f5f7fb;
+  background-color: var(--color-ink-950);
 
   --admin-accent: #365fba;
   --admin-accent-soft: rgba(54, 95, 186, 0.1);
@@ -836,13 +850,74 @@ body:has(.admin-shell)::after {
   --admin-danger-border: rgba(185, 28, 28, 0.26);
 }
 
-.admin-shell h1,
-.admin-shell h2 {
+/* 深色：夜蓝底（参考页 Hero 色系）+ 浅蓝白字 */
+:root[data-theme="dark"] .admin-shell {
+  color-scheme: dark;
+
+  --color-ink-950: #0b1733;
+  --color-ink-900: #101f42;
+  --color-ink-800: #16294f;
+  --color-ink-700: #263b69;
+  --color-ink-600: #36508a;
+
+  --color-fg: #eef2fb;
+  --color-fg-muted: #b2c1e0;
+  --color-fg-faint: #8b9cc2;
+
+  --color-brand-50: #14264f;
+  --color-brand-100: #1b3263;
+  --color-brand-200: #264585;
+  --color-brand-300: #a9c4fb;
+  --color-brand-400: #7ea6f5;
+  --color-brand-500: #3f6bc9;
+  --color-brand-600: #3459ae;
+  --color-brand-700: #2a488c;
+  --color-brand-800: #1e3466;
+  --color-brand-900: #152543;
+
+  --color-glow-400: #5b86dd;
+  --color-glow-500: #1b3263;
+
+  --shadow-glow: 0 0 24px 0 rgba(126, 166, 245, 0.28);
+  --shadow-glow-lg: 0 0 48px 0 rgba(91, 134, 221, 0.32);
+
+  --admin-surface: #101f42;
+  --admin-surface-2: #14264f;
+  --admin-border: #263b69;
+  --admin-border-soft: #1f3460;
+  --admin-shadow: 0 10px 30px rgba(0, 0, 0, 0.32);
+
+  --admin-accent: #9cbcff;
+  --admin-accent-soft: rgba(126, 166, 245, 0.14);
+  --admin-accent-border: rgba(126, 166, 245, 0.34);
+
+  --admin-ok: #6fd3a6;
+  --admin-ok-soft: rgba(111, 211, 166, 0.12);
+  --admin-ok-border: rgba(111, 211, 166, 0.3);
+
+  --admin-warn: #f0bb6a;
+  --admin-warn-soft: rgba(240, 187, 106, 0.12);
+  --admin-warn-border: rgba(240, 187, 106, 0.3);
+
+  --admin-danger: #f29a9a;
+  --admin-danger-soft: rgba(242, 154, 154, 0.12);
+  --admin-danger-border: rgba(242, 154, 154, 0.3);
+}
+
+/* 标题排版：仅页面主标题（h1）用宋体；面板内 h2/h3 统一黑体，避免混排 */
+.admin-shell h1 {
   font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.admin-shell h2,
+.admin-shell h3 {
+  font-family: var(--font-sans);
 }
 
 .admin-shell :focus-visible {
-  outline: 3px solid #4a82e1;
+  outline: 3px solid var(--color-glow-400);
   outline-offset: 3px;
   border-radius: 2px;
 }
@@ -852,21 +927,26 @@ body:has(.admin-shell)::after {
   color: #0b214f;
 }
 
-/* 后台面板：白纸卡片 + 浅蓝描边，不做毛玻璃 */
+:root[data-theme="dark"] .admin-shell ::selection {
+  background: #2a4a8f;
+  color: #eef2fb;
+}
+
+/* 后台面板：纯色表面 + 描边，不做毛玻璃 */
 .admin-sidebar {
-  background: #ffffff;
-  border-color: #dbe4f4;
+  background: var(--admin-surface);
+  border-color: var(--admin-border);
 }
 
 .admin-panel {
-  background: #ffffff;
-  border: 1px solid #dbe4f4;
-  box-shadow: 0 10px 30px rgba(21, 37, 67, 0.06);
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  box-shadow: var(--admin-shadow);
 }
 
 .admin-card {
-  background: #f7f9fd;
-  border: 1px solid #e1e8f6;
+  background: var(--admin-surface-2);
+  border: 1px solid var(--admin-border-soft);
 }
 
 .admin-input {

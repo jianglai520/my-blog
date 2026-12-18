@@ -23,6 +23,7 @@ import {
 import { logout } from "@/app/actions/auth";
 import { getPostContent } from "@/app/actions/posts";
 import { loadAdminInbox } from "@/app/actions/admin";
+import ThemeToggle from "@/app/components/ThemeToggle";
 import OverviewPanel from "./OverviewPanel";
 import IndexManager from "./IndexManager";
 import PostList from "./PostList";
@@ -319,7 +320,7 @@ function AdminWorkspace({
               J
             </span>
             <div>
-              <p className="text-sm font-bold leading-tight text-fg">jianglai520</p>
+              <p className="text-sm font-semibold leading-tight text-fg">jianglai520</p>
               <p className="text-xs text-fg-faint">后台管理</p>
             </div>
           </Link>
@@ -419,6 +420,7 @@ function AdminWorkspace({
             前台
           </Link>
           <div className="flex items-center gap-1">
+            <ThemeToggle />
             <form action={logout}>
               <button
                 type="submit"
@@ -476,7 +478,7 @@ function AdminWorkspace({
                   <Menu size={18} />
                 </button>
                 <div className="min-w-0">
-                  <h1 className="truncate text-lg font-bold text-fg sm:text-xl">
+                  <h1 className="truncate text-lg text-fg sm:text-xl">
                     {meta.title}
                   </h1>
                   <p className="hidden truncate text-xs text-fg-faint sm:block">

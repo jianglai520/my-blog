@@ -120,7 +120,7 @@ export default function OverviewPanel({
             <Sparkles size={14} />
             工作台概览
           </p>
-          <h2 className="mt-1 text-base font-bold text-fg">内容生产与站点运营一览</h2>
+          <h2 className="mt-1 text-base font-semibold text-fg">内容生产与站点运营一览</h2>
           <p className="mt-1 text-sm text-fg-muted">
             当前共 {publishedPosts.length} 篇已发布文章、{draftPosts.length} 篇草稿
             {pendingInboxTotal > 0
@@ -157,7 +157,7 @@ export default function OverviewPanel({
               <FileText size={16} />
             </span>
           </div>
-          <p className="mt-3 font-mono text-2xl font-bold tabular-nums text-fg">
+          <p className="mt-3 font-display text-2xl font-semibold tabular-nums text-fg">
             {posts.length}
           </p>
           <p className="mt-2 text-xs text-fg-faint">
@@ -177,7 +177,7 @@ export default function OverviewPanel({
               <Eye size={16} />
             </span>
           </div>
-          <p className="mt-3 font-mono text-2xl font-bold tabular-nums text-fg">
+          <p className="mt-3 font-display text-2xl font-semibold tabular-nums text-fg">
             {totalViews.toLocaleString("zh-CN")}
           </p>
           <p className="mt-2 font-mono text-xs tabular-nums text-fg-faint">
@@ -200,7 +200,7 @@ export default function OverviewPanel({
               <Inbox size={16} />
             </span>
           </div>
-          <p className="mt-3 font-mono text-2xl font-bold tabular-nums text-fg">
+          <p className="mt-3 font-display text-2xl font-semibold tabular-nums text-fg">
             {pendingInboxTotal}
           </p>
           <p className="mt-2 text-xs text-fg-faint">

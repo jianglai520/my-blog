@@ -5,7 +5,7 @@ import Link from "next/link";
 import { login, type AuthState } from "@/app/actions/auth";
 
 const inputCls =
-  "w-full rounded-lg border border-ink-600 bg-ink-800 px-4 py-3 text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-brand-500";
+  "admin-input w-full rounded-lg border border-ink-600/80 bg-ink-800/75 px-4 py-3 text-sm text-fg placeholder:text-fg-faint";
 
 const initialState: AuthState = { message: "", success: false };
 
@@ -18,7 +18,10 @@ export default function LoginPage() {
   return (
     <div className="admin-shell flex min-h-screen items-center justify-center px-4">
       <div className="admin-panel w-full max-w-md rounded-2xl p-8">
-        <h1 className="mb-6 text-center text-2xl font-bold text-fg">🔐 管理员登录</h1>
+        <h1 className="text-center text-2xl text-fg">管理员登录</h1>
+        <p className="mb-7 mt-1.5 text-center text-xs tracking-[0.12em] text-fg-faint">
+          JIANGLAI520 · 后台
+        </p>
 
         {/* ===== 登录表单 ===== */}
         <form action={loginAction} className="space-y-4">
@@ -59,7 +62,7 @@ export default function LoginPage() {
           {loginState.message && (
             <p
               className={`text-center text-sm ${
-                loginState.success ? "text-emerald-700" : "text-red-700"
+                loginState.success ? "admin-text-ok" : "admin-text-danger"
               }`}
             >
               {loginState.message}
@@ -68,7 +71,7 @@ export default function LoginPage() {
         </form>
 
         <div className="mt-6 text-center">
-          <Link href="/" className="text-sm text-fg-faint transition-colors hover:text-brand-300">
+          <Link href="/" className="text-sm text-fg-faint transition-colors hover:text-brand-400">
             ← 返回首页
           </Link>
         </div>

@@ -133,7 +133,7 @@ export default function IndexManager({
       <div className="grid gap-4 sm:grid-cols-4">
         <div className="admin-panel rounded-2xl p-5">
           <p className="text-xs font-medium text-fg-muted">已索引</p>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-fg">
+          <p className="mt-2 font-display text-2xl font-semibold tabular-nums text-fg">
             {summary.done}
             <span className="text-sm font-normal text-fg-faint">
               /{summary.published}
@@ -142,14 +142,14 @@ export default function IndexManager({
         </div>
         <div className="admin-panel rounded-2xl p-5">
           <p className="text-xs font-medium text-fg-muted">待索引</p>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-fg">
+          <p className="mt-2 font-display text-2xl font-semibold tabular-nums text-fg">
             {summary.pending}
           </p>
         </div>
         <div className="admin-panel rounded-2xl p-5">
           <p className="text-xs font-medium text-fg-muted">失败</p>
           <p
-            className={`mt-2 font-mono text-2xl font-bold tabular-nums ${
+            className={`mt-2 font-display text-2xl font-semibold tabular-nums ${
               summary.failed > 0 ? "admin-text-danger" : "text-fg"
             }`}
           >
@@ -158,7 +158,7 @@ export default function IndexManager({
         </div>
         <div className="admin-panel rounded-2xl p-5">
           <p className="text-xs font-medium text-fg-muted">分块总数</p>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-fg">
+          <p className="mt-2 font-display text-2xl font-semibold tabular-nums text-fg">
             {summary.totalChunks}
           </p>
           <p className="mt-1 text-xs text-fg-faint">
@@ -250,7 +250,7 @@ export default function IndexManager({
                               <span className="font-mono text-xs text-fg-faint">#{index + 1}</span>
                               <Link
                                 href={chunk.href}
-                                className="text-sm font-medium text-fg transition-colors hover:text-brand-600"
+                                className="text-sm font-medium text-fg transition-colors hover:text-brand-400"
                               >
                                 {chunk.title}
                               </Link>
@@ -323,25 +323,25 @@ export default function IndexManager({
             <div className="mt-4 grid gap-4 sm:grid-cols-4">
               <div className="admin-card rounded-xl p-4">
                 <p className="text-xs font-medium text-fg-muted">Recall@5</p>
-                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-fg">
+                <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-fg">
                   {(ragEval.recall5 * 100).toFixed(1)}%
                 </p>
               </div>
               <div className="admin-card rounded-xl p-4">
                 <p className="text-xs font-medium text-fg-muted">MRR@5</p>
-                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-fg">
+                <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-fg">
                   {ragEval.mrr5.toFixed(3)}
                 </p>
               </div>
               <div className="admin-card rounded-xl p-4">
                 <p className="text-xs font-medium text-fg-muted">检索延迟 P95</p>
-                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-fg">
+                <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-fg">
                   {ragEval.p95Ms} ms
                 </p>
               </div>
               <div className="admin-card rounded-xl p-4">
                 <p className="text-xs font-medium text-fg-muted">题目数</p>
-                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-fg">
+                <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-fg">
                   {ragEval.total}
                 </p>
                 <p className="mt-1 text-xs text-fg-faint">
