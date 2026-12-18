@@ -125,15 +125,25 @@ export type RetrievalTestChunk = {
   source: "vector" | "keyword" | "hybrid";
 };
 
+export type RetrievalModeResult = {
+  elapsedMs: number;
+  chunks: RetrievalTestChunk[];
+};
+
 export type RetrievalTestResult = {
   success: boolean;
   message?: string;
-  elapsedMs?: number;
-  chunks?: RetrievalTestChunk[];
+  embeddingMs?: number;
+  totalMs?: number;
+  modes?: {
+    hybrid: RetrievalModeResult;
+    vector: RetrievalModeResult;
+    keyword: RetrievalModeResult;
+  };
 };
 
 /**
- * 后台检索测试：只做问题向量化 + 混合检索，不调用 DeepSeek。
+ * 后台检索测试：只做问题向量化 + 混合/仅向量/仅关键词三种检索，不调用 DeepSeek。
  * 每次测试消耗 1 次 bge-m3 embedding（硅基流动免费模型），仅博主手动触发。
  */
 export async function testRetrieval(question: string): Promise<RetrievalTestResult> {
@@ -147,14 +157,14 @@ export async function testRetrieval(question: string): Promise<RetrievalTestResu
   if (!q) return { success: false, message: "请输入测试问题" };
   if (q.length > 200) return { success: false, message: "问题请控制在 200 字以内" };
 
-  const startedAt = Date.now();
+  const startedAt = performance.now();
   try {
+    const embeddingStart = performance.now();
     const embedding = await embedText(q);
-    const chunks = await searchChunks(embedding, q, 5);
-    return {
-      success: true,
-      elapsedMs: Date.now() - startedAt,
-      chunks: chunks.map((chunk) => ({
+    const embeddingMs = Math.round(performance.now() - embeddingStart);
+
+    const mapChunks = (chunks: Awaited<ReturnType<typeof searchChunks>>) =>
+      chunks.map((chunk) => ({
         postId: chunk.post_id,
         title: chunk.title,
         href: postHref({ id: chunk.post_id, slug: chunk.slug }),
@@ -163,7 +173,28 @@ export async function testRetrieval(question: string): Promise<RetrievalTestResu
         similarity: Math.round(chunk.similarity * 1000) / 1000,
         keywordScore: Math.round(chunk.keyword_score * 1000) / 1000,
         source: chunk.source,
-      })),
+      }));
+
+    const runMode = async (mode: "hybrid" | "vector" | "keyword") => {
+      const start = performance.now();
+      const chunks = await searchChunks(embedding, q, 5, mode);
+      return {
+        elapsedMs: Math.round(performance.now() - start),
+        chunks: mapChunks(chunks),
+      };
+    };
+
+    const [hybrid, vector, keyword] = await Promise.all([
+      runMode("hybrid"),
+      runMode("vector"),
+      runMode("keyword"),
+    ]);
+
+    return {
+      success: true,
+      embeddingMs,
+      totalMs: Math.round(performance.now() - startedAt),
+      modes: { hybrid, vector, keyword },
     };
   } catch (error) {
     logger.error("检索测试失败:", error);

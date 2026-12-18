@@ -44,6 +44,7 @@ export default function IndexManager({
   const [busyId, setBusyId] = useState<number | null>(null);
   const [testQuery, setTestQuery] = useState("");
   const [testResult, setTestResult] = useState<RetrievalTestResult | null>(null);
+  const [testMode, setTestMode] = useState<"hybrid" | "vector" | "keyword">("hybrid");
   const [testPending, startTest] = useTransition();
 
   const { summary, posts, eval: ragEval } = overview;
@@ -84,6 +85,7 @@ export default function IndexManager({
   function handleTest() {
     const q = testQuery.trim();
     if (!q) return;
+    setTestMode("hybrid");
     startTest(async () => {
       const res = await testRetrieval(q);
       setTestResult(res);
@@ -151,7 +153,7 @@ export default function IndexManager({
         <div>
           <h2 className="text-base font-semibold text-fg">检索测试</h2>
           <p className="mt-1 text-xs text-fg-faint">
-            只验证向量化与混合检索，不调用 DeepSeek；每次测试消耗 1 次 bge-m3（免费模型）
+            同时对比混合 / 仅向量 / 仅关键词三种召回，不调用 DeepSeek；每次测试消耗 1 次 bge-m3（免费模型）
           </p>
         </div>
         <form
@@ -183,54 +185,88 @@ export default function IndexManager({
         {testResult && (
           <div className="mt-4">
             {testResult.success ? (
-              !testResult.chunks || testResult.chunks.length === 0 ? (
-                <p className="text-xs text-fg-faint">没有召回任何片段</p>
-              ) : (
-                <ul className="divide-y divide-ink-700/40">
-                  {testResult.chunks.map((chunk, index) => (
-                    <li key={`${chunk.postId}-${chunk.chunkIndex}`} className="py-3 first:pt-0 last:pb-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs text-fg-faint">#{index + 1}</span>
-                        <Link
-                          href={chunk.href}
-                          className="text-sm font-medium text-fg transition-colors hover:text-brand-300"
-                        >
-                          {chunk.title}
-                        </Link>
-                        <StatusBadge
-                          tone={
-                            chunk.source === "hybrid"
-                              ? "accent"
-                              : chunk.source === "vector"
-                                ? "ok"
-                                : "warn"
-                          }
-                        >
-                          {chunk.source === "hybrid"
-                            ? "混合"
-                            : chunk.source === "vector"
-                              ? "向量"
-                              : "关键词"}
-                        </StatusBadge>
-                        <span className="font-mono text-xs text-fg-faint">
-                          相似度 {chunk.similarity.toFixed(3)} · 关键词 {chunk.keywordScore.toFixed(3)} · 分块{" "}
-                          {chunk.chunkIndex}
+              testResult.modes ? (
+                <>
+                  <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="检索模式">
+                    {([
+                      ["hybrid", "混合"],
+                      ["vector", "仅向量"],
+                      ["keyword", "仅关键词"],
+                    ] as const).map(([mode, label]) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        role="tab"
+                        aria-selected={testMode === mode}
+                        onClick={() => setTestMode(mode)}
+                        className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                          testMode === mode ? "admin-badge-accent" : "text-fg-muted hover:text-fg"
+                        }`}
+                      >
+                        {label}
+                        <span className="ml-1.5 font-mono opacity-75">
+                          {testResult.modes![mode].elapsedMs}ms
                         </span>
-                      </div>
-                      <p className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-xs leading-relaxed text-fg-muted">
-                        {chunk.content}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
+                      </button>
+                    ))}
+                  </div>
+
+                  {(() => {
+                    const current = testResult.modes![testMode];
+                    if (!current.chunks.length) {
+                      return <p className="mt-3 text-xs text-fg-faint">该模式没有召回任何片段</p>;
+                    }
+                    return (
+                      <ul className="mt-3 divide-y divide-ink-700/40">
+                        {current.chunks.map((chunk, index) => (
+                          <li key={`${chunk.postId}-${chunk.chunkIndex}`} className="py-3 first:pt-0 last:pb-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-mono text-xs text-fg-faint">#{index + 1}</span>
+                              <Link
+                                href={chunk.href}
+                                className="text-sm font-medium text-fg transition-colors hover:text-brand-300"
+                              >
+                                {chunk.title}
+                              </Link>
+                              <StatusBadge
+                                tone={
+                                  chunk.source === "hybrid"
+                                    ? "accent"
+                                    : chunk.source === "vector"
+                                      ? "ok"
+                                      : "warn"
+                                }
+                              >
+                                {chunk.source === "hybrid"
+                                  ? "混合"
+                                  : chunk.source === "vector"
+                                    ? "向量"
+                                    : "关键词"}
+                              </StatusBadge>
+                              <span className="font-mono text-xs text-fg-faint">
+                                相似度 {chunk.similarity.toFixed(3)} · 关键词 {chunk.keywordScore.toFixed(3)} · 分块{" "}
+                                {chunk.chunkIndex}
+                              </span>
+                            </div>
+                            <p className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-xs leading-relaxed text-fg-muted">
+                              {chunk.content}
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
+                    );
+                  })()}
+
+                  <p className="mt-2 font-mono text-xs text-fg-faint">
+                    向量化 {testResult.embeddingMs}ms · 检索 {testResult.modes![testMode].elapsedMs}ms · 总耗时{" "}
+                    {testResult.totalMs}ms
+                  </p>
+                </>
+              ) : (
+                <p className="text-xs text-fg-faint">没有召回任何片段</p>
               )
             ) : (
               <p className="admin-text-danger text-xs">{testResult.message}</p>
-            )}
-            {testResult.elapsedMs != null && (
-              <p className="mt-2 font-mono text-xs text-fg-faint">
-                耗时 {testResult.elapsedMs}ms
-              </p>
             )}
           </div>
         )}

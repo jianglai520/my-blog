@@ -120,15 +120,25 @@ function toCandidate(
  * 混合检索。只返回已发布文章的分块。
  * query 用于关键词召回；问题过短时只走向量召回。
  */
+export type SearchMode = "hybrid" | "vector" | "keyword";
+
 export async function searchChunks(
   questionEmbedding: number[],
   query: string,
   topK = TOP_K,
+  mode: SearchMode = "hybrid",
 ): Promise<RetrievedChunk[]> {
   const vecText = `[${questionEmbedding.join(",")}]`;
   const trimmed = query.trim();
 
-  const vectorRows = await db.execute(sql`
+  const candidates = new Map<
+    string,
+    RetrievedChunk & { score: number; fromVector: boolean; fromKeyword: boolean }
+  >();
+
+  // 向量召回（仅关键词模式跳过）
+  if (mode !== "keyword") {
+    const vectorRows = await db.execute(sql`
     select
       c.post_id,
       c.chunk_index,
@@ -141,21 +151,17 @@ export async function searchChunks(
     where p.status = 'published'
     order by c.embedding <=> ${vecText}::vector
     limit ${VECTOR_CANDIDATES}
-  `);
+    `);
 
-  const candidates = new Map<
-    string,
-    RetrievedChunk & { score: number; fromVector: boolean; fromKeyword: boolean }
-  >();
-
-  for (const row of (vectorRows.rows ?? []) as CandidateRow[]) {
-    const candidate = toCandidate(row, "vector");
-    candidates.set(`${candidate.post_id}:${candidate.chunk_index}`, candidate);
+    for (const row of (vectorRows.rows ?? []) as CandidateRow[]) {
+      const candidate = toCandidate(row, "vector");
+      candidates.set(`${candidate.post_id}:${candidate.chunk_index}`, candidate);
+    }
   }
 
-  // 关键词召回：从自然语言问题提取术语/中文双字词
+  // 关键词召回：从自然语言问题提取术语/中文双字词（仅向量模式跳过）
   const keywords = extractKeywords(trimmed);
-  if (keywords.length > 0) {
+  if (mode !== "vector" && keywords.length > 0) {
     const likeConditions = keywords.map(
       (keyword) =>
         sql`(c.content ilike ${`%${keyword}%`} or p.title ilike ${`%${keyword}%`})`,
