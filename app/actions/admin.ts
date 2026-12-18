@@ -4,6 +4,9 @@ import { revalidatePath } from "next/cache";
 import { getServerSupabase, requireAdmin } from "@/lib/server/supabase";
 import { getAdminInbox } from "@/lib/admin-data";
 import { logger } from "@/lib/logger";
+import { embedText } from "@/lib/ai";
+import { searchChunks } from "@/lib/rag";
+import { postHref } from "@/lib/format";
 
 /**
  * 按需加载完整收件箱（评论 / 留言 / 私信）。
@@ -108,4 +111,65 @@ export async function retryAllFailedIndexes(): Promise<IndexActionState> {
     success: true,
     message: count > 0 ? `已将 ${count} 篇文章加入待索引队列` : "没有失败的文章",
   };
+}
+
+
+export type RetrievalTestChunk = {
+  postId: number;
+  title: string;
+  href: string;
+  content: string;
+  chunkIndex: number;
+  similarity: number;
+  keywordScore: number;
+  source: "vector" | "keyword" | "hybrid";
+};
+
+export type RetrievalTestResult = {
+  success: boolean;
+  message?: string;
+  elapsedMs?: number;
+  chunks?: RetrievalTestChunk[];
+};
+
+/**
+ * 后台检索测试：只做问题向量化 + 混合检索，不调用 DeepSeek。
+ * 每次测试消耗 1 次 bge-m3 embedding（硅基流动免费模型），仅博主手动触发。
+ */
+export async function testRetrieval(question: string): Promise<RetrievalTestResult> {
+  try {
+    await requireAdmin();
+  } catch {
+    return { success: false, message: "无权限执行此操作" };
+  }
+
+  const q = String(question ?? "").trim();
+  if (!q) return { success: false, message: "请输入测试问题" };
+  if (q.length > 200) return { success: false, message: "问题请控制在 200 字以内" };
+
+  const startedAt = Date.now();
+  try {
+    const embedding = await embedText(q);
+    const chunks = await searchChunks(embedding, q, 5);
+    return {
+      success: true,
+      elapsedMs: Date.now() - startedAt,
+      chunks: chunks.map((chunk) => ({
+        postId: chunk.post_id,
+        title: chunk.title,
+        href: postHref({ id: chunk.post_id, slug: chunk.slug }),
+        content: chunk.content,
+        chunkIndex: chunk.chunk_index,
+        similarity: Math.round(chunk.similarity * 1000) / 1000,
+        keywordScore: Math.round(chunk.keyword_score * 1000) / 1000,
+        source: chunk.source,
+      })),
+    };
+  } catch (error) {
+    logger.error("检索测试失败:", error);
+    return {
+      success: false,
+      message: "检索失败，请检查向量化密钥（EMBEDDING_API_KEY）或稍后重试",
+    };
+  }
 }

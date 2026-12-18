@@ -1,15 +1,18 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Database, RefreshCw, Search, X } from "lucide-react";
+import { Database, Loader2, RefreshCw, Search, X } from "lucide-react";
 import {
   retryAllFailedIndexes,
   retryPostIndex,
+  testRetrieval,
+  type RetrievalTestResult,
 } from "@/app/actions/admin";
 import { formatDateTime } from "@/lib/format";
 import type { AdminIndexOverview } from "@/lib/admin-data";
-import { compactInputCls } from "./shared";
+import { btnPrimaryCls, compactInputCls, inputCls } from "./shared";
 import {
   EmptyState,
   StatusBadge,
@@ -39,6 +42,9 @@ export default function IndexManager({
   const [filter, setFilter] = useState<IndexFilter>("all");
   const [pending, startTransition] = useTransition();
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [testQuery, setTestQuery] = useState("");
+  const [testResult, setTestResult] = useState<RetrievalTestResult | null>(null);
+  const [testPending, startTest] = useTransition();
 
   const { summary, posts } = overview;
 
@@ -68,6 +74,16 @@ export default function IndexManager({
       toast.push(res.message, res.success ? "success" : "error");
       setBusyId(null);
       if (res.success) router.refresh();
+    });
+  }
+
+  function handleTest() {
+    const q = testQuery.trim();
+    if (!q) return;
+    startTest(async () => {
+      const res = await testRetrieval(q);
+      setTestResult(res);
+      if (!res.success) toast.push(res.message ?? "检索失败", "error");
     });
   }
 
@@ -125,6 +141,96 @@ export default function IndexManager({
           有 {summary.doneWithoutChunks} 篇文章状态为已索引但没有分块，建议点击「重新索引」。
         </p>
       )}
+
+      {/* 检索测试：只调用 embedding + 混合检索，不走 DeepSeek */}
+      <section className="admin-panel rounded-2xl p-5 sm:p-6">
+        <div>
+          <h2 className="text-base font-semibold text-fg">检索测试</h2>
+          <p className="mt-1 text-xs text-fg-faint">
+            只验证向量化与混合检索，不调用 DeepSeek；每次测试消耗 1 次 bge-m3（免费模型）
+          </p>
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleTest();
+          }}
+          className="mt-4 flex flex-col gap-3 sm:flex-row"
+        >
+          <input
+            type="text"
+            value={testQuery}
+            onChange={(e) => setTestQuery(e.target.value)}
+            maxLength={200}
+            placeholder="输入问题，例如：Agent 的上下文工程怎么做？"
+            aria-label="检索测试问题"
+            className={`${inputCls} flex-1`}
+          />
+          <button
+            type="submit"
+            disabled={testPending || !testQuery.trim()}
+            className={btnPrimaryCls}
+          >
+            {testPending ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
+            {testPending ? "检索中…" : "测试检索"}
+          </button>
+        </form>
+
+        {testResult && (
+          <div className="mt-4">
+            {testResult.success ? (
+              !testResult.chunks || testResult.chunks.length === 0 ? (
+                <p className="text-xs text-fg-faint">没有召回任何片段</p>
+              ) : (
+                <ul className="divide-y divide-ink-700/40">
+                  {testResult.chunks.map((chunk, index) => (
+                    <li key={`${chunk.postId}-${chunk.chunkIndex}`} className="py-3 first:pt-0 last:pb-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs text-fg-faint">#{index + 1}</span>
+                        <Link
+                          href={chunk.href}
+                          className="text-sm font-medium text-fg transition-colors hover:text-brand-300"
+                        >
+                          {chunk.title}
+                        </Link>
+                        <StatusBadge
+                          tone={
+                            chunk.source === "hybrid"
+                              ? "accent"
+                              : chunk.source === "vector"
+                                ? "ok"
+                                : "warn"
+                          }
+                        >
+                          {chunk.source === "hybrid"
+                            ? "混合"
+                            : chunk.source === "vector"
+                              ? "向量"
+                              : "关键词"}
+                        </StatusBadge>
+                        <span className="font-mono text-xs text-fg-faint">
+                          相似度 {chunk.similarity.toFixed(3)} · 关键词 {chunk.keywordScore.toFixed(3)} · 分块{" "}
+                          {chunk.chunkIndex}
+                        </span>
+                      </div>
+                      <p className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-xs leading-relaxed text-fg-muted">
+                        {chunk.content}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )
+            ) : (
+              <p className="admin-text-danger text-xs">{testResult.message}</p>
+            )}
+            {testResult.elapsedMs != null && (
+              <p className="mt-2 font-mono text-xs text-fg-faint">
+                耗时 {testResult.elapsedMs}ms
+              </p>
+            )}
+          </div>
+        )}
+      </section>
 
       {/* 工具条 */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
