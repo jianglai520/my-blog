@@ -4,7 +4,7 @@
 
 - 🌐 线上地址：**https://jianglai520.com**
 - 📦 代码仓库：`git@github.com:jianglai520/my-blog.git`
-- 🎨 视觉风格：青绿毛玻璃（teal glassmorphism，品牌色 `#35bfab` + 青色 `#1fc9e7`，深浅色自适应，Tailwind CSS 4 设计系统）
+- 🎨 视觉风格：青绿毛玻璃（teal glassmorphism，品牌色 `#35bfab` + 青色 `#1fc9e7`，深浅色自适应，Tailwind CSS 4 设计系统）；浅色模式下品牌青绿自动加深到 `#0f6b5f` 档，保证文字对比度 ≥ 4.5:1
 
 > 📖 English version: [README.md](./README.md)
 

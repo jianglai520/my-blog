@@ -26,7 +26,7 @@ export default async function ProjectsPage() {
           <span>我做过的项目</span>
           {projects.length > 0 && (
             <>
-              <span className="text-ink-600">·</span>
+              <span className="text-fg-faint">·</span>
               <span className="rounded-full border border-ink-600 bg-ink-800/40 px-2.5 py-0.5 text-xs">
                 共 {projects.length} 个
               </span>

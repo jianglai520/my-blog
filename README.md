@@ -4,7 +4,7 @@ A full-stack personal blog built with **Next.js 16 + React 19 + Supabase + Verce
 
 - 🌐 Live site: **https://jianglai520.com**
 - 📦 Repository: `git@github.com:jianglai520/my-blog.git`
-- 🎨 Visual style: teal glassmorphism (brand `#35bfab` + cyan `#1fc9e7`, adaptive light/dark, Tailwind CSS 4 design system)
+- 🎨 Visual style: teal glassmorphism (brand `#35bfab` + cyan `#1fc9e7`, adaptive light/dark, Tailwind CSS 4 design system); in light mode the teal brand palette is darkened to the `#0f6b5f` range so text keeps ≥ 4.5:1 contrast
 
 > 📖 中文版：[README.zh-CN.md](./README.zh-CN.md)
 

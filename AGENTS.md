@@ -106,6 +106,7 @@ node scripts/optimize-storage-images.mjs --apply   # 备份原图后覆盖压缩
 
 - 颜色/字体用**语义变量**（`--color-ink-*` / `--color-fg-*` / `--color-brand-*`，Tailwind `@theme`），支持深浅色主题（`[data-theme="light"]` 覆盖变量）
 - **后台黑白灰双主题**：后台与登录页在 `.admin-shell` 作用域内覆盖 `--color-*` / `--font-*` / `--admin-*` 变量，浅色（纯白底 `#ffffff` / 黑灰字 `#111111` / 强调 `#171717`）与深色（`:root[data-theme="dark"] .admin-shell`，底 `#0a0a0a` / 面板 `#141414` / 卡片 `#1c1c1c` / 字 `#ededed` / 强调 `#e5e5e5`）各一套，均不使用蓝调；面板/卡片走 `--admin-surface*` / `--admin-border*` / `--admin-shadow` 变量。字体分工：`h1`（含登录页标题）与 KPI 数字（`font-display`）用思源宋体，`h2/h3` 与正文用思源黑体，时间戳/ID 用 `font-mono`。改后台配色只动 `app/globals.css` 的 `.admin-shell` 段，不要改全局 `@theme`，也不要在后台组件里写死 hex
+- **浅色模式品牌色自动加深**：`:root[data-theme="light"]` 覆盖 `--color-brand-200~900` 与 `--color-glow-400/500`（如 `brand-300` `#6ee7d0 → #0f6b5f`、`brand-400` `#35bfab → #0d5f54`），并把 `emerald/red/sky/amber/orange-400` 映射到深色档；浅色模式文字统一用 `brand-500` 以上或 `text-fg-*`，不要用浅色 `brand-200/300` 手写 hex，做完用对比度检查验证
 - 新样式**优先用语义类**（`bg-ink-900`/`text-fg`），**不要写死 hex 色值**（否则浅色模式不适配）
 - 图标用 `lucide-react`（注意品牌图标已移除，如 `Github` → 用 `GitFork`）
 

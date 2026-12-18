@@ -175,7 +175,7 @@ function StackTerminal({
         <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
         <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
         <span className="ml-2 font-mono text-[11px] text-[#94a8a3]">stack.ts</span>
-        <span className="ml-auto font-mono text-[10px] text-[#5b7570]">
+        <span className="ml-auto font-mono text-[10px] text-[#8aa39d]">
           {total} skills
         </span>
       </div>
@@ -188,7 +188,7 @@ function StackTerminal({
         className="overflow-x-auto px-4 py-3 font-mono text-[11px] leading-relaxed text-[#c8d6d2]"
       >
         <code>
-          <span className="text-[#5b7570]">{`// auto-generated from /skills`}</span>
+          <span className="text-[#8aa39d]">{`// auto-generated from /skills`}</span>
           {"\n"}
           <span className="text-[#6ee7d0]">const</span>{" "}
           <span className="text-[#a7f3e0]">stack</span>
@@ -201,7 +201,7 @@ function StackTerminal({
               {": "}
               <span className="text-[#c8d6d2]">{line.value}</span>
               {line.extra > 0 && (
-                <span className="text-[#5b7570]">{` /* +${line.extra} */`}</span>
+                <span className="text-[#8aa39d]">{` /* +${line.extra} */`}</span>
               )}
               {","}
               {"\n"}

@@ -322,7 +322,7 @@ export default async function AboutPage() {
 
             {/* 开发者风格的 contact 摘要（装饰） */}
             <div className="mb-5 overflow-hidden rounded-xl border border-ink-700/60 bg-[#0a1a17] px-4 py-3 font-mono text-[11px] leading-relaxed text-[#c8d6d2]">
-              <div className="text-[#5b7570]">{"// contact"}</div>
+              <div className="text-[#8aa39d]">{"// contact"}</div>
               <div>
                 <span className="text-[#6ee7d0]">const</span>{" "}
                 <span className="text-[#a7f3e0]">me</span> = {"{"}

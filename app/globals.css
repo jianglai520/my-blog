@@ -642,7 +642,7 @@ body::after {
    青绿毛玻璃风的“暖灰纸感底 + 白玻璃卡片”主要在这里体现 */
 
 :root[data-theme="light"] {
-  /* 语义变量：蓝绿调黑 → 暖灰纸感底（品牌青绿不变） */
+  /* 语义变量：蓝绿调黑 → 暖灰纸感底 */
   --color-ink-950: #eeeeee;  /* 页面底：暖灰（参考站同款） */
   --color-ink-900: #ffffff;  /* 卡片实底 */
   --color-ink-800: #f5f5f5;  /* 输入/次级底 */
@@ -653,6 +653,26 @@ body::after {
   --color-fg-faint: #5b6d71;
   --shadow-glow: 0 0 24px 0 rgba(53, 191, 171, 0.12);
   --shadow-glow-lg: 0 0 48px 0 rgba(31, 201, 231, 0.18);
+
+  /* 品牌青绿在浅底上整体加深：原 300/400 档（#6ee7d0 / #35bfab）对比度不足 2.5:1，
+     作为文字几乎看不清；加深后品牌色文字对比度 ≥ 4.5:1，渐变按钮上的白字也更清晰 */
+  --color-brand-200: #157567;
+  --color-brand-300: #0f6b5f;
+  --color-brand-400: #0d5f54;
+  --color-brand-500: #0c574d;
+  --color-brand-600: #0a4f46;
+  --color-brand-700: #08423b;
+  --color-brand-800: #073832;
+  --color-brand-900: #052c28;
+  --color-glow-400: #0b6b7a;
+  --color-glow-500: #0a5f6d;
+
+  /* 状态色 400 档在浅底偏亮，浅色模式改用深色档 */
+  --color-emerald-400: #047857;
+  --color-red-400: #b91c1c;
+  --color-sky-400: #0369a1;
+  --color-amber-400: #b45309;
+  --color-orange-400: #c2410c;
 }
 
 /* 浅色：白玻璃卡片（半透明白 + 强模糊 + 柔和投影） */
@@ -690,8 +710,8 @@ body::after {
 }
 
 :root[data-theme="light"] .markdown-body :not(pre) > code {
-  background: rgba(53, 191, 171, 0.1);
-  color: #187264;
+  background: rgba(31, 143, 126, 0.1);
+  color: #0f5f54;
 }
 /* 浅色：代码块切换 github-light（token 颜色 + 白底） */
 :root[data-theme="light"] .markdown-body pre[data-theme*=" "] {
@@ -707,7 +727,7 @@ body::after {
   color: var(--color-fg-muted);
 }
 :root[data-theme="light"] .markdown-body a {
-  color: #1f8f7e;
+  color: var(--color-brand-500);
 }
 /* 浅色：正文基础文字改深色（prose-invert 默认白字，浅色模式下必须覆盖） */
 :root[data-theme="light"] .markdown-body,
