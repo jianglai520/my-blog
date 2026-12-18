@@ -58,12 +58,12 @@ export default function LogMonthGroup({
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
                   <time
                     dateTime={entry.date}
-                    className="font-mono text-[11px] tabular-nums text-fg-faint"
+                    className="font-mono text-meta tabular-nums text-fg-faint"
                   >
                     {month}.{day}
                   </time>
                   <span
-                    className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${meta.cls}`}
+                    className={`rounded border px-1.5 py-0.5 text-meta font-medium ${meta.cls}`}
                   >
                     {meta.label}
                   </span>
@@ -75,7 +75,7 @@ export default function LogMonthGroup({
                     target="_blank"
                     rel="noreferrer noopener"
                     title="在 GitHub 查看该提交"
-                    className="font-mono text-[11px] text-fg-faint transition-colors hover:text-brand-300"
+                    className="font-mono text-meta text-fg-faint transition-colors hover:text-brand-300"
                   >
                     {entry.shortSha} ↗
                   </a>

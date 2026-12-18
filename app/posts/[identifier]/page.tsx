@@ -224,7 +224,7 @@ export default async function PostPage({ params }: Props) {
                   />
                   <span className="font-medium text-fg">{comment.name}</span>
                   {comment.is_admin && (
-                    <span className="rounded-full bg-brand-500/15 px-1.5 py-0.5 text-[10px] text-brand-300">
+                    <span className="rounded-full bg-brand-500/15 px-1.5 py-0.5 text-meta text-brand-300">
                       博主
                     </span>
                   )}
@@ -243,11 +243,11 @@ export default async function PostPage({ params }: Props) {
                         avatarUrl={settings.avatar_url}
                         size={22}
                       />
-                      <span className="text-[11px] tracking-wide text-brand-300">
+                      <span className="text-meta tracking-wide text-brand-300">
                         博主回复
                       </span>
                       {comment.replied_at && (
-                        <span className="ml-auto font-mono text-[10px] text-fg-faint">
+                        <span className="ml-auto font-mono text-meta text-fg-faint">
                           {formatDateTime(comment.replied_at)}
                         </span>
                       )}

@@ -176,17 +176,17 @@ export default async function AboutPage() {
           <div className="mt-5 grid grid-cols-3 gap-2 border-t border-ink-700/50 pt-4 text-center">
             <div>
               <div className="font-display text-lg font-bold text-fg">{total}</div>
-              <div className="text-[11px] text-fg-faint">文章</div>
+              <div className="text-meta text-fg-faint">文章</div>
             </div>
             <div>
               <div className="font-display text-lg font-bold text-fg">{skills.length}</div>
-              <div className="text-[11px] text-fg-faint">技能</div>
+              <div className="text-meta text-fg-faint">技能</div>
             </div>
             <div>
               <div className="font-display text-lg font-bold text-fg">
                 {projects.length}
               </div>
-              <div className="text-[11px] text-fg-faint">项目</div>
+              <div className="text-meta text-fg-faint">项目</div>
             </div>
           </div>
 
@@ -194,7 +194,7 @@ export default async function AboutPage() {
             aria-label="页内导航"
             className="mt-5 border-t border-ink-700/50 pt-4"
           >
-            <p className="mb-2 text-[11px] font-medium tracking-wide text-fg-faint">
+            <p className="mb-2 text-meta font-medium tracking-wide text-fg-faint">
               本页目录
             </p>
             <ul className="flex flex-wrap gap-x-4 gap-y-2 md:flex-col md:gap-1.5">
@@ -274,7 +274,7 @@ export default async function AboutPage() {
                           {project.name}
                         </h3>
                         {project.year && (
-                          <span className="ml-auto shrink-0 font-mono text-[11px] text-fg-faint">
+                          <span className="ml-auto shrink-0 font-mono text-meta text-fg-faint">
                             {project.year}
                           </span>
                         )}
@@ -285,7 +285,7 @@ export default async function AboutPage() {
                         </p>
                       )}
                       {project.tech && (
-                        <p className="mt-2 truncate text-[11px] text-fg-faint">
+                        <p className="mt-2 truncate text-meta text-fg-faint">
                           {splitTech(project.tech).slice(0, 5).join(" · ")}
                         </p>
                       )}
@@ -378,7 +378,7 @@ export default async function AboutPage() {
                     <div className="flex items-start justify-between gap-4">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-md border border-ink-600/70 bg-ink-800/40 px-1.5 py-0.5 text-[10px] text-fg-faint">
+                          <span className="rounded-md border border-ink-600/70 bg-ink-800/40 px-1.5 py-0.5 text-meta text-fg-faint">
                             {item.type}
                           </span>
                           <span className="text-sm font-medium text-fg">
@@ -395,7 +395,7 @@ export default async function AboutPage() {
                         )}
                       </div>
                       {item.time && (
-                        <span className="shrink-0 font-mono text-[11px] text-fg-faint">
+                        <span className="shrink-0 font-mono text-meta text-fg-faint">
                           {item.time}
                         </span>
                       )}
@@ -422,7 +422,7 @@ export default async function AboutPage() {
             </p>
 
             {/* 开发者风格的 contact 摘要（装饰） */}
-            <div className="mb-5 overflow-hidden rounded-xl border border-ink-700/60 bg-[#0a1a17] px-4 py-3 font-mono text-[11px] leading-relaxed text-[#c8d6d2]">
+            <div className="mb-5 overflow-hidden rounded-xl border border-ink-700/60 bg-[#0a1a17] px-4 py-3 font-mono text-meta leading-relaxed text-[#c8d6d2]">
               <div className="text-[#8aa39d]">{"// contact"}</div>
               <div>
                 <span className="text-[#6ee7d0]">const</span>{" "}

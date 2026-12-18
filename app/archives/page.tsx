@@ -70,7 +70,7 @@ export default async function ArchivesPage() {
           )}
 
           {/* Changelog 提示（很轻的一行，不抢主视觉） */}
-          <p className="mb-4 flex flex-wrap items-center gap-x-1.5 font-mono text-[11px] text-fg-faint">
+          <p className="mb-4 flex flex-wrap items-center gap-x-1.5 font-mono text-meta text-fg-faint">
             <span>~/jianglai520</span>
             <span className="text-brand-400">$</span>
             <span>git log --oneline --stat</span>

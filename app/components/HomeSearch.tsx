@@ -55,7 +55,7 @@ export default function HomeSearch() {
           placeholder="搜索 Redis、Agent、面试…"
           className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-500"
         />
-        <kbd className="mr-3 hidden rounded border border-slate-300 px-1.5 py-0.5 font-sans text-[10px] text-slate-500 sm:inline">
+        <kbd className="mr-3 hidden rounded border border-slate-300 px-1.5 py-0.5 font-sans text-meta text-slate-500 sm:inline">
           Ctrl K
         </kbd>
       </div>

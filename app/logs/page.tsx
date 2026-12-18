@@ -98,7 +98,7 @@ export default async function LogsPage() {
             ))}
           </div>
 
-          <p className="mt-6 text-center font-mono text-[11px] text-fg-faint">
+          <p className="mt-6 text-center font-mono text-meta text-fg-faint">
             git log --oneline · 自动同步，1 天缓存
           </p>
         </>

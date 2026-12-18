@@ -25,7 +25,7 @@ export default async function GuestbookPage() {
       </Link>
 
       <header className="mb-10">
-        <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.25em] text-fg-faint">
+        <p className="mb-2 font-mono text-meta uppercase tracking-[0.25em] text-fg-faint">
           Guestbook
         </p>
         <h1 className="mb-3 font-serif text-4xl font-semibold tracking-tight text-fg">
@@ -47,7 +47,7 @@ export default async function GuestbookPage() {
       <section className="mt-12">
         <div className="mb-6 flex items-baseline justify-between">
           <h2 className="font-serif text-xl font-semibold text-fg">来信</h2>
-          <span className="font-mono text-[11px] text-fg-faint">
+          <span className="font-mono text-meta text-fg-faint">
             {messages.length} 封
           </span>
         </div>
@@ -89,12 +89,12 @@ export default async function GuestbookPage() {
                     — {message.name}
                   </span>
                   {message.is_admin && (
-                    <span className="rounded-full bg-brand-500/15 px-1.5 py-0.5 text-[10px] text-brand-300">
+                    <span className="rounded-full bg-brand-500/15 px-1.5 py-0.5 text-meta text-brand-300">
                       博主
                     </span>
                   )}
                   <span aria-hidden="true" className="h-3 w-px bg-ink-600" />
-                  <span className="font-mono text-[10.5px] text-fg-faint">
+                  <span className="font-mono text-meta text-fg-faint">
                     {formatDate(message.created_at)}
                   </span>
                 </div>
@@ -121,7 +121,7 @@ export default async function GuestbookPage() {
                           博主回信
                         </span>
                         {message.replied_at && (
-                          <span className="ml-auto font-mono text-[10px] text-fg-faint">
+                          <span className="ml-auto font-mono text-meta text-fg-faint">
                             {formatDate(message.replied_at)}
                           </span>
                         )}

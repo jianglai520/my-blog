@@ -74,7 +74,7 @@ export default function AttachmentEnhancer() {
         // 左侧类型徽标（用文件后缀代替 emoji，视觉更干净）
         const badge = createEl(
           "span",
-          `flex h-9 w-9 shrink-0 items-center justify-center rounded-lg font-mono text-[10px] font-semibold uppercase tracking-tight ${meta.badge}`,
+          `flex h-9 w-9 shrink-0 items-center justify-center rounded-lg font-mono text-meta font-semibold uppercase tracking-tight ${meta.badge}`,
         );
         badge.textContent = ext || "FILE";
 
@@ -83,7 +83,7 @@ export default function AttachmentEnhancer() {
         const name = createEl("span", "block truncate text-sm font-medium text-fg");
         name.textContent = filename;
         name.title = filename;
-        const kind = createEl("span", "mt-0.5 block text-[11px] text-fg-faint");
+        const kind = createEl("span", "mt-0.5 block text-meta text-fg-faint");
         kind.textContent = meta.label;
         info.append(name, kind);
 
@@ -92,7 +92,7 @@ export default function AttachmentEnhancer() {
 
         const preview = createEl(
           "a",
-          "inline-flex items-center gap-1 rounded-md border border-brand-400/40 bg-brand-500/10 px-2 py-1 text-[11px] font-medium text-brand-300 transition-colors hover:bg-brand-500/20",
+          "inline-flex items-center gap-1 rounded-md border border-brand-400/40 bg-brand-500/10 px-2 py-1 text-meta font-medium text-brand-300 transition-colors hover:bg-brand-500/20",
         );
         preview.href = OFFICE_EXTS.has(ext)
           ? `https://view.officeapps.live.com/op/view.aspx?src=${encodeURIComponent(url)}`
@@ -103,7 +103,7 @@ export default function AttachmentEnhancer() {
 
         const download = createEl(
           "a",
-          "inline-flex items-center gap-1 rounded-md border border-ink-600 px-2 py-1 text-[11px] text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg",
+          "inline-flex items-center gap-1 rounded-md border border-ink-600 px-2 py-1 text-meta text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg",
         );
         // 跨域 download 属性无效 → 走服务端下载代理（设置 Content-Disposition: attachment）
         download.href = `/api/download?url=${encodeURIComponent(url)}&filename=${encodeURIComponent(filename)}`;

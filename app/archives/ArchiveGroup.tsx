@@ -81,7 +81,7 @@ export default function ArchiveGroup({
               />
 
               {/* commit 行：短哈希 / 日期 / 阅读时长 / 字数 / 阅读数 */}
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] text-fg-faint">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-meta text-fg-faint">
                 <span className="inline-flex items-center gap-1 text-brand-400/80">
                   <span className="h-1.5 w-1.5 rounded-full bg-brand-400" />
                   #{commitHash(item.id)}

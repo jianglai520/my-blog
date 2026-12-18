@@ -136,7 +136,7 @@ function GroupRing({ value }: { value: number }) {
       aria-label={`分组平均熟练度 ${value.toFixed(1)}/5`}
     >
       <div className="absolute inset-[3px] flex items-center justify-center rounded-full bg-ink-900">
-        <span className="text-[11px] font-semibold text-fg">{value.toFixed(1)}</span>
+        <span className="text-meta font-semibold text-fg">{value.toFixed(1)}</span>
       </div>
     </div>
   );
@@ -174,8 +174,8 @@ function StackTerminal({
         <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
         <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
         <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
-        <span className="ml-2 font-mono text-[11px] text-[#94a8a3]">stack.ts</span>
-        <span className="ml-auto font-mono text-[10px] text-[#8aa39d]">
+        <span className="ml-2 font-mono text-meta text-[#94a8a3]">stack.ts</span>
+        <span className="ml-auto font-mono text-meta text-[#8aa39d]">
           {total} skills
         </span>
       </div>
@@ -185,7 +185,7 @@ function StackTerminal({
         tabIndex={0}
         role="region"
         aria-label="技术栈概览代码"
-        className="overflow-x-auto px-4 py-3 font-mono text-[11px] leading-relaxed text-[#c8d6d2]"
+        className="overflow-x-auto px-4 py-3 font-mono text-meta leading-relaxed text-[#c8d6d2]"
       >
         <code>
           <span className="text-[#8aa39d]">{`// auto-generated from /skills`}</span>
@@ -229,18 +229,18 @@ function SkillBar({ skill }: { skill: SkillItem }) {
             )}
             <span className="truncate text-sm font-medium text-fg">{skill.name}</span>
             {skill.years && (
-              <span className="flex-shrink-0 rounded-full border border-ink-600 bg-ink-800/40 px-1.5 py-0.5 text-[10px] text-fg-faint">
+              <span className="flex-shrink-0 rounded-full border border-ink-600 bg-ink-800/40 px-1.5 py-0.5 text-meta text-fg-faint">
                 {skill.years}
               </span>
             )}
           </div>
           {skill.description && (
-            <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-fg-faint">
+            <p className="mt-0.5 line-clamp-2 text-meta leading-relaxed text-fg-faint">
               {skill.description}
             </p>
           )}
         </div>
-        <span className="flex-shrink-0 text-[11px] text-fg-muted">
+        <span className="flex-shrink-0 text-meta text-fg-muted">
           {LEVEL_LABELS[skill.level]}
         </span>
       </div>
@@ -356,19 +356,19 @@ export default async function SkillsPage() {
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div>
                   <div className="font-display text-2xl font-bold text-fg">{total}</div>
-                  <div className="mt-0.5 text-[11px] text-fg-faint">项技能</div>
+                  <div className="mt-0.5 text-meta text-fg-faint">项技能</div>
                 </div>
                 <div>
                   <div className="font-display text-2xl font-bold text-fg">
                     {groups.length}
                   </div>
-                  <div className="mt-0.5 text-[11px] text-fg-faint">个分组</div>
+                  <div className="mt-0.5 text-meta text-fg-faint">个分组</div>
                 </div>
                 <div>
                   <div className="font-display text-2xl font-bold text-fg">
                     {overall.toFixed(1)}
                   </div>
-                  <div className="mt-0.5 text-[11px] text-fg-faint">平均分</div>
+                  <div className="mt-0.5 text-meta text-fg-faint">平均分</div>
                 </div>
               </div>
               <div className="mt-5 border-t border-ink-700/50 pt-4">
@@ -432,7 +432,7 @@ export default async function SkillsPage() {
                           <h3 className="truncate font-display text-base font-semibold text-fg">
                             {group.group}
                           </h3>
-                          <p className="text-[11px] text-fg-faint">
+                          <p className="text-meta text-fg-faint">
                             {group.items.length} 项技能
                           </p>
                         </div>

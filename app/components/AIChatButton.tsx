@@ -250,7 +250,7 @@ export default function AIChatButton({ identifier }: { identifier: string }) {
             )}
             {citations.length > 0 && (
               <div className="rounded-lg border border-ink-700/60 bg-ink-800/40 p-2.5">
-                <p className="mb-1.5 text-[11px] font-medium text-fg-faint">
+                <p className="mb-1.5 text-meta font-medium text-fg-faint">
                   参考来源
                 </p>
                 <ul className="space-y-1">
@@ -260,7 +260,7 @@ export default function AIChatButton({ identifier }: { identifier: string }) {
                         href={citation.href}
                         target="_blank"
                         rel="noreferrer noopener"
-                        className="flex items-center justify-between gap-2 text-[11px] text-brand-300 transition-colors hover:text-brand-200 hover:underline"
+                        className="flex items-center justify-between gap-2 text-meta text-brand-300 transition-colors hover:text-brand-200 hover:underline"
                       >
                         <span className="truncate">{citation.title}</span>
                         <span className="shrink-0 font-mono text-fg-faint">
@@ -275,7 +275,7 @@ export default function AIChatButton({ identifier }: { identifier: string }) {
             {error && <p className="text-sm text-red-400">{error}</p>}
           </div>
 
-          <p className="mt-2 text-[11px] leading-relaxed text-fg-faint">
+          <p className="mt-2 text-meta leading-relaxed text-fg-faint">
             回答基于站内文章生成，内容会发送给 AI 服务；引用来源可点击核对原文。
           </p>
         </div>

@@ -55,7 +55,7 @@ export default function PostCard({
         <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/20 to-transparent" />
         {/* 置顶徽章（不拦截整卡点击） */}
         {post.pinned && (
-          <span className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-1 rounded-full bg-brand-500/90 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-white shadow-[0_2px_12px_rgba(53,191,171,0.35)] ring-1 ring-white/30 backdrop-blur-md">
+          <span className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-1 rounded-full bg-brand-500/90 px-2.5 py-1 text-meta font-semibold tracking-wide text-white shadow-[0_2px_12px_rgba(53,191,171,0.35)] ring-1 ring-white/30 backdrop-blur-md">
             <Pin size={11} className="rotate-45" />
             置顶
           </span>
