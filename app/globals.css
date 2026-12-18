@@ -780,7 +780,7 @@ body:has(.admin-shell) {
 }
 
 :root[data-theme="dark"] body:has(.admin-shell) {
-  background-color: #0e131c;
+  background-color: #0a0a0a;
 }
 
 body:has(.admin-shell)::before,
@@ -850,58 +850,58 @@ body:has(.admin-shell)::after {
   --admin-danger-border: rgba(185, 28, 28, 0.26);
 }
 
-/* 深色：低饱和墨蓝灰（画布 → 侧栏/面板 → 卡片逐级提亮），文字暖白、强调柔和蓝 */
+/* 深色：中性黑灰（画布 → 侧栏/面板 → 卡片逐级提亮），无蓝色调，强调用浅灰 */
 :root[data-theme="dark"] .admin-shell {
   color-scheme: dark;
 
-  --color-ink-950: #0e131c;
-  --color-ink-900: #151c29;
-  --color-ink-800: #1b2434;
-  --color-ink-700: #2a364c;
-  --color-ink-600: #3a4a66;
+  --color-ink-950: #0a0a0a;
+  --color-ink-900: #141414;
+  --color-ink-800: #1c1c1c;
+  --color-ink-700: #2b2b2b;
+  --color-ink-600: #3f3f3f;
 
-  --color-fg: #e8edf6;
-  --color-fg-muted: #a7b2c6;
-  --color-fg-faint: #7f8ca3;
+  --color-fg: #ededed;
+  --color-fg-muted: #a3a3a3;
+  --color-fg-faint: #808080;
 
-  --color-brand-50: #1a2335;
-  --color-brand-100: #22304a;
-  --color-brand-200: #2b3d5e;
-  --color-brand-300: #a9c2f0;
-  --color-brand-400: #7f9fdf;
-  --color-brand-500: #4a6fbd;
-  --color-brand-600: #3b5da3;
-  --color-brand-700: #2e4a85;
-  --color-brand-800: #223763;
-  --color-brand-900: #152543;
+  --color-brand-50: #1a1a1a;
+  --color-brand-100: #222222;
+  --color-brand-200: #333333;
+  --color-brand-300: #d4d4d4;
+  --color-brand-400: #b8b8b8;
+  --color-brand-500: #525252;
+  --color-brand-600: #404040;
+  --color-brand-700: #333333;
+  --color-brand-800: #262626;
+  --color-brand-900: #1a1a1a;
 
-  --color-glow-400: #4f72b8;
-  --color-glow-500: #223763;
+  --color-glow-400: #6b6b6b;
+  --color-glow-500: #262626;
 
-  --shadow-glow: 0 0 24px 0 rgba(127, 159, 223, 0.22);
-  --shadow-glow-lg: 0 0 48px 0 rgba(91, 127, 196, 0.28);
+  --shadow-glow: 0 0 24px 0 rgba(255, 255, 255, 0.08);
+  --shadow-glow-lg: 0 0 48px 0 rgba(255, 255, 255, 0.1);
 
-  --admin-surface: #151c29;
-  --admin-surface-2: #1b2434;
-  --admin-border: #2a364c;
-  --admin-border-soft: #222c3e;
-  --admin-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --admin-surface: #141414;
+  --admin-surface-2: #1c1c1c;
+  --admin-border: #2b2b2b;
+  --admin-border-soft: #222222;
+  --admin-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 
-  --admin-accent: #8fb0ea;
-  --admin-accent-soft: rgba(143, 176, 234, 0.14);
-  --admin-accent-border: rgba(143, 176, 234, 0.3);
+  --admin-accent: #e5e5e5;
+  --admin-accent-soft: rgba(255, 255, 255, 0.1);
+  --admin-accent-border: rgba(255, 255, 255, 0.2);
 
-  --admin-ok: #6fc7a2;
-  --admin-ok-soft: rgba(111, 199, 162, 0.12);
-  --admin-ok-border: rgba(111, 199, 162, 0.3);
+  --admin-ok: #6fc79a;
+  --admin-ok-soft: rgba(111, 199, 154, 0.12);
+  --admin-ok-border: rgba(111, 199, 154, 0.3);
 
-  --admin-warn: #e6b46a;
-  --admin-warn-soft: rgba(230, 180, 106, 0.12);
-  --admin-warn-border: rgba(230, 180, 106, 0.3);
+  --admin-warn: #d9a441;
+  --admin-warn-soft: rgba(217, 164, 65, 0.12);
+  --admin-warn-border: rgba(217, 164, 65, 0.3);
 
-  --admin-danger: #e89292;
-  --admin-danger-soft: rgba(232, 146, 146, 0.12);
-  --admin-danger-border: rgba(232, 146, 146, 0.3);
+  --admin-danger: #d98383;
+  --admin-danger-soft: rgba(217, 131, 131, 0.12);
+  --admin-danger-border: rgba(217, 131, 131, 0.3);
 }
 
 /* 标题排版：仅页面主标题（h1）用宋体；面板内 h2/h3 统一黑体，避免混排 */
@@ -928,8 +928,8 @@ body:has(.admin-shell)::after {
 }
 
 :root[data-theme="dark"] .admin-shell ::selection {
-  background: #2a4a8f;
-  color: #eef2fb;
+  background: #3a3a3a;
+  color: #f5f5f5;
 }
 
 /* 后台面板：纯色表面 + 描边，不做毛玻璃 */
