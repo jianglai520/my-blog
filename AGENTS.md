@@ -142,6 +142,8 @@ node scripts/optimize-storage-images.mjs --apply   # 备份原图后覆盖压缩
 - **后台表单原语**：新区块用 `ui.tsx` 的 `SectionHeader`（标题/说明/操作）与 `FormSection`（面板 + 内边距 + 头部）；紧凑次级按钮用 `shared.ts` 的 `btnSecondarySmCls`，不要继续手写 border-ink + px/py 组合
 - **后台行内操作**：紧凑次级按钮统一 `btnSecondarySmCls`；删除统一用 `ConfirmDeleteButton`（Icon + 文案，不做 hover-only），需要批量操作时复用 `ConfirmDialog`
 - **RAG 评测**：`node scripts/eval-rag.mjs --save` 将 Recall@5 / MRR@5 / P95 结果写入 `site_settings.rag_eval`；后台只读取展示，不在页面实时跑评测
+- **检索模式**：`searchChunks(embedding, query, topK, mode?)` 支持 `hybrid | vector | keyword`；后台每次测试只做 1 次 embedding，并行跑三种模式
+- **分块查看**：`getAdminPostChunks(postId)` 按需返回单篇文章分块，不要在首屏查询全部 `article_chunks.content`
 - **检索测试**：`testRetrieval` 仅调用 `embedText` + `searchChunks`（1 次免费 embedding），不调用 DeepSeek，必须 `requireAdmin()`；结果包含相似度、关键词分与来源
 - **AI 索引视图**：`getAdminIndexOverview()` 一次 left join 取分块数；重试只把 `index_status` 改回 `pending` 并清空 `index_error`，embedding 仍由 GitHub Actions 执行，不要在 Server Action 里直接调 embedding
 - **AI 索引任务**：`scripts/index-posts.mjs --incremental` 处理 `index_status in ('pending','failed')`；失败会自动重试。GitHub Actions 使用仓库 Secrets 的 `EMBEDDING_API_KEY`（与 Vercel 环境变量是两套，换 key 时必须两边都更新）

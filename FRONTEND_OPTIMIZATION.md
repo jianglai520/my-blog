@@ -248,3 +248,10 @@ Route (app)
 - 不在页面里实时计算：仅读取最近一次离线评测结果，避免每次打开后台都消耗 embedding 调用。
 - 成本：脚本一次批量向量化 31 个问题（免费 bge-m3），不调用 DeepSeek；后台只读一行 `site_settings`。
 - 验证：tsc、lint、125 单测、build 通过；临时 E2E 验证评测面板渲染 Recall@5 与未命中列表。
+
+### AI 索引后台三项细节优化（2026-12-18）
+
+1. **评测未命中显示标题**：`eval-rag.mjs` 记录 `expected` 文章 ID；后台用已加载的文章列表映射为「期望：《标题》 · 实际 Top：《标题》」，不再只显示数字 ID。
+2. **检索测试三模式 + 耗时拆解**：`searchChunks` 新增 `mode = hybrid | vector | keyword`；`testRetrieval` 只做 1 次 embedding，并行跑三种模式，返回 `embeddingMs` / 各模式 `elapsedMs` / `totalMs`；界面用标签切换查看三种召回结果。
+3. **分块按需展开**：`getAdminPostChunks(postId)` 按需读取单篇文章的 `chunk_index` 与内容；列表行增加「查看分块 / 收起分块」，首次展开时加载并缓存，避免首屏传输全部分块正文。
+- 验证：tsc、lint、125 单测、build 通过；临时 E2E 分别验证三模式切换、耗时展示与分块展开。
