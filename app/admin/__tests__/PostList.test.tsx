@@ -23,6 +23,8 @@ const basePost = {
   word_count: 0,
   published: true,
   index_status: "done",
+  indexed_at: null,
+  index_error: null,
   pinned: false,
   created_at: "2026-08-02T10:00:00Z",
 };

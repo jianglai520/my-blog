@@ -99,7 +99,7 @@ npm run eval:rag  # RAG retrieval eval (Recall@5 / MRR / P95)
 | 📤 **Share button** | Post sharing: copy link / Weibo / QQ / X |
 | 🔍 **Search enhancement** | In-page query input + **keyword highlighting** + compact list |
 | 🔐 Login | Supabase Auth email login (single admin) |
-| 🛡️ Admin dashboard | Server-side auth; **overview** (live metrics / AI index & storage / pending queue), **posts** (publish/edit/delete/draft/**bulk delete**/**pin-unpin**), **inbox** (comments / guestbook / messages, loaded on demand; pending items can be marked handled/restored), **projects & skills**, **site & resume**; editor and project/skill panels lazy-loaded, writing autosaves to localStorage (1s debounce) |
+| 🛡️ Admin dashboard | Server-side auth; **overview** (live metrics / AI index & storage / pending queue), **posts** (publish/edit/delete/draft/**bulk delete**/**pin-unpin**), **inbox** (comments / guestbook / messages, loaded on demand; pending items can be marked handled/restored), **projects & skills**, **AI index** (chunks / last indexed / error / retry), **site & resume**; editor and project/skill panels lazy-loaded, writing autosaves to localStorage (1s debounce) |
 | 🌐 Custom domain | jianglai520.com bound to Vercel |
 
 ---
@@ -364,7 +364,7 @@ Site config (key-value, editable from admin, instant effect):
 
 Public-read image bucket (INSERT / DELETE / UPDATE restricted to the owner via RLS; project covers reuse the `projects/` folder). The UPDATE policy (`0024_storage_admin_update.sql`) is required for `upsert` overwrites, e.g. the image-compression script.
 
-> All create-table / add-column / RLS / bucket scripts live in `supabase/migrations/` (0001~0030). Run them manually in the Supabase SQL Editor; they are idempotent and do not affect existing data.
+> All create-table / add-column / RLS / bucket scripts live in `supabase/migrations/` (0001~0031). Run them manually in the Supabase SQL Editor; they are idempotent and do not affect existing data.
 >
 > **0026** revokes table-level `SELECT` from `anon` on `comments` / `guestbook_messages` / `replies` and re-grants only public columns, excluding `ip`. Public pages read through Drizzle (`DATABASE_URL`), so they are unaffected. When adding a new publicly readable column later, update the column lists in `0026_column_privileges.sql`.
 >
@@ -373,6 +373,8 @@ Public-read image bucket (INSERT / DELETE / UPDATE restricted to the owner via R
 > **0028** adds `comments.is_admin` (default `false`) to mark comments posted by the owner while logged in; rendered with an "owner" badge and the site avatar. It is likewise **not** granted to `anon`.
 >
 > **0029** adds `handled_at` to `comments` / `guestbook_messages` / `messages` so the owner can mark items handled/restore them; pending = no reply and not handled. **0030** grants admins UPDATE on `messages` for this flow.
+>
+> **0031** adds `indexed_at` and `index_error` to `posts`; the admin "AI index" view shows last index time and failure reasons.
 
 ---
 

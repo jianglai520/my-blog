@@ -40,6 +40,8 @@ const basePost = {
   published: true,
   pinned: false,
   index_status: "done",
+  indexed_at: null,
+  index_error: null,
 };
 
 /* ============ 纯函数：标签映射 ============ */

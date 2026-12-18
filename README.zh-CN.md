@@ -99,7 +99,7 @@ npm run eval:rag  # RAG 检索评测（Recall@5 / MRR / P95）
 | 📤 **分享按钮** | 文章页一键分享：复制链接 / 微博 / QQ / X |
 | 🔍 **搜索增强** | 搜索页内可改词输入框 + 结果**关键词高亮** + 紧凑列表 |
 | 🔐 登录 | Supabase Auth 邮箱登录（单管理员） |
-| 🛡️ 后台管理 | 服务端鉴权；**工作台概览**（实时指标 / AI 索引与存储 / 待处理队列）、**文章管理**（发表/编辑/删除/草稿/多选批量删除/置顶）、**互动收件箱**（评论 / 留言 / 私信，进入时按需加载；待处理支持手动标记已处理/恢复）、**项目与技能**、**站点与简历**；编辑器与项目/技能管理懒加载，写作 1 秒防抖自动存草稿 |
+| 🛡️ 后台管理 | 服务端鉴权；**工作台概览**（实时指标 / AI 索引与存储 / 待处理队列）、**文章管理**（发表/编辑/删除/草稿/多选批量删除/置顶）、**互动收件箱**（评论 / 留言 / 私信，进入时按需加载；待处理支持手动标记已处理/恢复）、**项目与技能**、**AI 索引**（分块数/最后索引/失败原因/重新索引）、**站点与简历**；编辑器与项目/技能管理懒加载，写作 1 秒防抖自动存草稿 |
 | 🌐 自定义域名 | jianglai520.com 已绑定 Vercel |
 
 ---
@@ -363,7 +363,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOi...
 
 公开读的文章图片存储桶（INSERT / DELETE / UPDATE 仅博主可操作；项目封面也复用此桶的 `projects/` 目录）。`0024_storage_admin_update.sql` 的 UPDATE 策略用于 `upsert` 覆盖（如图片压缩脚本）。
 
-> 以上建表 / 加列 / RLS / bucket 脚本见 `supabase/migrations/`（0001~0030），需在 Supabase 控制台 SQL Editor 手动执行，脚本幂等、不影响已有数据。
+> 以上建表 / 加列 / RLS / bucket 脚本见 `supabase/migrations/`（0001~0031），需在 Supabase 控制台 SQL Editor 手动执行，脚本幂等、不影响已有数据。
 >
 > **0026** 收回 `anon` 对 `comments` / `guestbook_messages` / `replies` 的表级 `SELECT`，改为按列授权并排除 `ip`。公开页面走 Drizzle（`DATABASE_URL`）读库，不受影响；以后新增匿名可读列时，记得同步修改 `0026_column_privileges.sql` 的列清单。
 >
@@ -372,6 +372,8 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOi...
 > **0028** 为 `comments` 增加 `is_admin`（默认 `false`），标记博主以管理员身份发表的评论；前台显示「博主」徽标，头像取站点设置。同样不授权给 `anon`。
 >
 > **0029** 为 `comments` / `guestbook_messages` / `messages` 增加 `handled_at`：博主可手动标记已处理/恢复，待处理 = 未回复且未标记。**0030** 为 `messages` 增加管理员 `UPDATE` 策略与授权，支持私信标记已处理。
+>
+> **0031** 为 `posts` 增加 `indexed_at` 与 `index_error`，后台「AI 索引」视图展示最后索引时间与失败原因。
 
 ---
 

@@ -223,3 +223,13 @@ Route (app)
 - 数据：迁移 `0029_inbox_handled.sql` 为 `comments` / `guestbook_messages` / `messages` 增加 `handled_at`；`0030_messages_admin_update.sql` 补私信的管理员 UPDATE 策略。
 - 后台：概览、侧边栏、收件箱子标签的待处理计数统一使用 `AdminCounts.pendingComments / pendingGuestbook / pendingMessages`；评论/留言筛选标签改为「待处理 / 已处理」；每条增加「标记已处理 / 恢复待处理」按钮与「已处理」徽标。
 - 验证：tsc、lint、125 单测、30 个迁移检查、build 通过；临时 E2E 走通留言「待处理 → 标记已处理 → 恢复 → 删除」，残留数据 0。
+
+### AI 索引后台第一阶段（2026-12-18）
+
+- 迁移 `0031_post_index_meta.sql`：`posts` 增加 `indexed_at`、`index_error`。
+- 索引脚本：成功写入 `indexed_at = now()` 并清空 `index_error`；失败写入截断到 500 字符的 `index_error`。
+- 后台新增侧边栏「AI 索引」视图：`getAdminIndexOverview()` 一次 left join 统计每篇分块数；展示已索引/待索引/失败/总分块数、最近索引时间、`done` 但 0 分块异常提示；列表支持状态筛选（全部/待索引/失败/已索引）与搜索。
+- 重试操作：`retryPostIndex` / `retryAllFailedIndexes` 只把 `index_status` 改回 `pending` 并清空错误，不调用 embedding；由 GitHub Actions 定时任务处理。
+- 成本：全部为后台按需查询/操作（`force-dynamic`，仅博主）；无公开请求与缓存变化；无新增付费 API 调用。
+- 验证：tsc、lint、125 单测、31 迁移、build 通过；临时 E2E 验证「AI 索引」视图渲染与无控制台错误。
+- 说明：迁移前已索引的文章 `indexed_at` 为空，界面显示“未记录”；点击「重新索引」或重新索引后写入。

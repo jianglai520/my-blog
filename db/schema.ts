@@ -40,6 +40,9 @@ export const posts = pgTable("posts", {
   word_count: integer("word_count").notNull().default(0),
   // AI 索引状态：pending（待同步）/ done（已索引）/ failed（失败可重试）
   index_status: text("index_status").notNull().default("pending"),
+  // 最后一次成功索引时间与最近一次失败摘要（仅后台展示）
+  indexed_at: timestamp("indexed_at", { withTimezone: true, mode: "string" }),
+  index_error: text("index_error"),
   created_at: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
 });
 

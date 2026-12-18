@@ -51,3 +51,61 @@ export async function setInboxHandled(formData: FormData): Promise<void> {
 
   revalidatePath("/admin");
 }
+
+export type IndexActionState = { success: boolean; message: string };
+
+/** 将单篇文章重新加入待索引队列（由 GitHub Actions 定时任务处理，不在请求内调用 embedding） */
+export async function retryPostIndex(postId: number): Promise<IndexActionState> {
+  try {
+    await requireAdmin();
+  } catch {
+    return { success: false, message: "无权限执行此操作" };
+  }
+  if (!Number.isInteger(postId) || postId <= 0) {
+    return { success: false, message: "文章 ID 不合法" };
+  }
+
+  const supabase = await getServerSupabase();
+  const { error } = await supabase
+    .from("posts")
+    .update({ index_status: "pending", index_error: null })
+    .eq("id", postId)
+    .eq("status", "published");
+
+  if (error) {
+    logger.error("重置文章索引状态失败:", error.message);
+    return { success: false, message: "操作失败，请稍后重试" };
+  }
+
+  revalidatePath("/admin");
+  return { success: true, message: "已加入待索引队列，定时任务将自动处理" };
+}
+
+/** 将所有失败文章重新加入待索引队列 */
+export async function retryAllFailedIndexes(): Promise<IndexActionState> {
+  try {
+    await requireAdmin();
+  } catch {
+    return { success: false, message: "无权限执行此操作" };
+  }
+
+  const supabase = await getServerSupabase();
+  const { data, error } = await supabase
+    .from("posts")
+    .update({ index_status: "pending", index_error: null })
+    .eq("status", "published")
+    .eq("index_status", "failed")
+    .select("id");
+
+  if (error) {
+    logger.error("批量重置索引状态失败:", error.message);
+    return { success: false, message: "操作失败，请稍后重试" };
+  }
+
+  revalidatePath("/admin");
+  const count = data?.length ?? 0;
+  return {
+    success: true,
+    message: count > 0 ? `已将 ${count} 篇文章加入待索引队列` : "没有失败的文章",
+  };
+}

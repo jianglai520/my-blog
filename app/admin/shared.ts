@@ -26,7 +26,7 @@ export const btnDangerCls =
   "admin-badge-danger inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-45";
 
 /** 后台导航 Tab */
-export type AdminTab = "overview" | "posts" | "inbox" | "showcase" | "settings";
+export type AdminTab = "overview" | "posts" | "inbox" | "showcase" | "index" | "settings";
 export type InboxSubTab = "comments" | "guestbook" | "messages";
 export type ShowcaseSubTab = "projects" | "skills";
 
@@ -64,6 +64,8 @@ export function resolveAdminRoute(rawTab?: string | null): {
       return { tab: "showcase", showcaseTab: "projects" };
     case "skills":
       return { tab: "showcase", showcaseTab: "skills" };
+    case "index":
+      return { tab: "index" };
     case "settings":
       return { tab: "settings" };
     case "overview":

@@ -77,12 +77,12 @@ node scripts/optimize-storage-images.mjs --apply   # 备份原图后覆盖压缩
 
 ## 数据库迁移
 
-- 迁移脚本在 `supabase/migrations/`（**0001~0030**，幂等），**手动在 Supabase SQL Editor 执行**
+- 迁移脚本在 `supabase/migrations/`（**0001~0031**，幂等），**手动在 Supabase SQL Editor 执行**
 - **新表必须同时配「表级 GRANT + RLS 策略」**；公开读/写路径要用 **anon（未登录）身份**测试，不能只用登录态
 - **匿名列级权限**：0026 已收回 anon 对 `comments` / `guestbook_messages` / `replies` 的表级 SELECT，改为按列授权（排除 `ip`），**已在生产库执行**。给这三张表新增「匿名可读」列时，必须同步改 `0026_column_privileges.sql` 的列清单；公开页面本身走 Drizzle，不依赖该授权。校验时只筛 `privilege_type = 'SELECT'`，否则 INSERT/REFERENCES 会被按列展开造成误报
 - 旧表结构变更：`create table if not exists` 不补已存在表，需显式 `ALTER TABLE`
 - 涉及安全函数（RPC）时：`security definer` + `set search_path = public`，并 `revoke ... from public` 后只 grant 必要角色
-- 近期新增：`site_visits`（UV）、`rate_limit_events`（限流）、`post_views`（浏览量去重）、trgm 检索索引（0019）；0024 为 `post-images` 增加管理员 UPDATE 策略（覆盖上传）；0025 增加评论/留言头像 `avatar_data` 与 `replies` 表（游客回复）；0027 增加 `guestbook_messages.is_admin`（博主主动发布的留言，前台显示「博主」标识）；0028 增加 `comments.is_admin`（博主登录后发表的评论，前台显示「博主」徽标，头像取站点设置）；0029 增加 `handled_at`（互动手动已处理状态）；0030 为 `messages` 增加管理员 UPDATE 策略
+- 近期新增：`site_visits`（UV）、`rate_limit_events`（限流）、`post_views`（浏览量去重）、trgm 检索索引（0019）；0024 为 `post-images` 增加管理员 UPDATE 策略（覆盖上传）；0025 增加评论/留言头像 `avatar_data` 与 `replies` 表（游客回复）；0027 增加 `guestbook_messages.is_admin`（博主主动发布的留言，前台显示「博主」标识）；0028 增加 `comments.is_admin`（博主登录后发表的评论，前台显示「博主」徽标，头像取站点设置）；0029 增加 `handled_at`（互动手动已处理状态）；0030 为 `messages` 增加管理员 UPDATE 策略；0031 为 `posts` 增加 `indexed_at` / `index_error`（后台 AI 索引视图用）
 
 ## 安全约定
 
@@ -141,4 +141,5 @@ node scripts/optimize-storage-images.mjs --apply   # 备份原图后覆盖压缩
 - **后台视觉 token**：正文只用 `text-xs`(12) / `text-sm`(14) / `text-base`(16)，图标只用 `size={14/16/18}`；面板用 `admin-panel`，列表项用分隔线不再套卡片；新增组件优先复用 `shared.ts` 的按钮常量与 `ui.tsx` 的 `EmptyState` / `StatusBadge`
 - **后台表单原语**：新区块用 `ui.tsx` 的 `SectionHeader`（标题/说明/操作）与 `FormSection`（面板 + 内边距 + 头部）；紧凑次级按钮用 `shared.ts` 的 `btnSecondarySmCls`，不要继续手写 border-ink + px/py 组合
 - **后台行内操作**：紧凑次级按钮统一 `btnSecondarySmCls`；删除统一用 `ConfirmDeleteButton`（Icon + 文案，不做 hover-only），需要批量操作时复用 `ConfirmDialog`
+- **AI 索引视图**：`getAdminIndexOverview()` 一次 left join 取分块数；重试只把 `index_status` 改回 `pending` 并清空 `index_error`，embedding 仍由 GitHub Actions 执行，不要在 Server Action 里直接调 embedding
 - **AI 索引任务**：`scripts/index-posts.mjs --incremental` 处理 `index_status in ('pending','failed')`；失败会自动重试。GitHub Actions 使用仓库 Secrets 的 `EMBEDDING_API_KEY`（与 Vercel 环境变量是两套，换 key 时必须两边都更新）

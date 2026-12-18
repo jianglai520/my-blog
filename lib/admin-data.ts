@@ -255,3 +255,88 @@ export async function getAdminLiveMetrics(): Promise<{
     },
   };
 }
+
+export type AdminIndexPostRow = {
+  id: number;
+  title: string;
+  index_status: string;
+  word_count: number;
+  chunk_count: number;
+  indexed_at: string | null;
+  index_error: string | null;
+  created_at: string;
+};
+
+export type AdminIndexOverview = {
+  summary: {
+    published: number;
+    done: number;
+    pending: number;
+    failed: number;
+    totalChunks: number;
+    /** done 但没有任何分块的异常文章数 */
+    doneWithoutChunks: number;
+    lastIndexedAt: string | null;
+  };
+  posts: AdminIndexPostRow[];
+};
+
+/**
+ * 后台「AI 索引」视图数据（实时查询，仅博主访问后台时执行）。
+ * 一次 left join 拿到每篇文章的分块数，避免逐篇查询。
+ */
+export async function getAdminIndexOverview(): Promise<AdminIndexOverview> {
+  const result = await db.execute(sql`
+    select
+      p.id,
+      p.title,
+      p.index_status,
+      p.word_count,
+      p.indexed_at,
+      p.index_error,
+      p.created_at,
+      count(c.id)::int as chunk_count
+    from posts p
+    left join article_chunks c on c.post_id = p.id
+    where p.status = 'published'
+    group by p.id
+    order by
+      case p.index_status when 'failed' then 0 when 'pending' then 1 else 2 end,
+      p.created_at desc
+  `);
+
+  const posts: AdminIndexPostRow[] = (result.rows ?? []).map((row) => {
+    const raw = row as Record<string, unknown>;
+    return {
+      id: Number(raw.id),
+      title: String(raw.title ?? ""),
+      index_status: String(raw.index_status ?? "pending"),
+      word_count: Number(raw.word_count ?? 0),
+      chunk_count: Number(raw.chunk_count ?? 0),
+      indexed_at: (raw.indexed_at as string | null) ?? null,
+      index_error: (raw.index_error as string | null) ?? null,
+      created_at: String(raw.created_at ?? ""),
+    };
+  });
+
+  const doneRows = posts.filter((post) => post.index_status === "done");
+  const lastIndexedAt =
+    doneRows
+      .map((post) => post.indexed_at)
+      .filter((value): value is string => Boolean(value))
+      .sort()
+      .at(-1) ?? null;
+
+  return {
+    summary: {
+      published: posts.length,
+      done: doneRows.length,
+      pending: posts.filter((post) => post.index_status === "pending").length,
+      failed: posts.filter((post) => post.index_status === "failed").length,
+      totalChunks: posts.reduce((sum, post) => sum + post.chunk_count, 0),
+      doneWithoutChunks: doneRows.filter((post) => post.chunk_count === 0).length,
+      lastIndexedAt,
+    },
+    posts,
+  };
+}

@@ -108,12 +108,12 @@ try {
         totalChunks += chunks.length;
       }
       // 成功：标记 done
-      await sql`update posts set index_status = 'done' where id = ${post.id}`;
+      await sql`update posts set index_status = 'done', indexed_at = now(), index_error = null where id = ${post.id}`;
       success++;
       console.log(`  ✅ [${post.id}] ${post.title.slice(0, 30)} → ${chunks.length} 块`);
     } catch (e) {
       // 失败：标记 failed（定时任务下次可重试）
-      await sql`update posts set index_status = 'failed' where id = ${post.id}`;
+      await sql`update posts set index_status = 'failed', index_error = ${String(e.message).slice(0, 500)} where id = ${post.id}`;
       failed++;
       console.error(`  ❌ [${post.id}] ${post.title.slice(0, 30)}: ${e.message}`);
     }

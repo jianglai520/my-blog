@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
+  Database,
   ExternalLink,
   FileText,
   FolderKanban,
@@ -24,6 +25,7 @@ import { getPostContent } from "@/app/actions/posts";
 import { loadAdminInbox } from "@/app/actions/admin";
 import ThemeToggle from "@/app/components/ThemeToggle";
 import OverviewPanel from "./OverviewPanel";
+import IndexManager from "./IndexManager";
 import PostList from "./PostList";
 import InboxManager from "./InboxManager";
 import SettingsForm from "./SettingsForm";
@@ -40,6 +42,7 @@ import {
 import { btnPrimaryCls } from "./shared";
 import { AdminToastProvider, useAdminToast } from "./ui";
 import type { SiteSettings } from "@/lib/site";
+import type { AdminIndexOverview } from "@/lib/admin-data";
 import type { VisitStats } from "@/lib/visits";
 import type { Message } from "@/db/schema";
 import { formatBytes } from "@/lib/format";
@@ -84,6 +87,7 @@ const TAB_META: Record<AdminTab, { title: string; subtitle: string }> = {
   posts: { title: "文章管理", subtitle: "筛选、置顶、批量管理与专注写作" },
   inbox: { title: "互动收件箱", subtitle: "集中回复与审核评论、留言板和站内私信" },
   showcase: { title: "项目与技能", subtitle: "维护作品集项目卡片与技能熟练度" },
+  index: { title: "AI 索引", subtitle: "文章分块、索引状态与失败重试" },
   settings: { title: "站点与简历", subtitle: "博客基础信息、社交链接与在线简历经历" },
 };
 
@@ -99,6 +103,7 @@ export default function AdminClient(props: {
   storageUsage: { files: number; bytes: number };
   visitStats: VisitStats;
   totalViews: number;
+  indexOverview: AdminIndexOverview;
   initialTab: AdminTab;
   initialInboxTab?: InboxSubTab;
   initialShowcaseTab?: ShowcaseSubTab;
@@ -119,6 +124,7 @@ function AdminWorkspace({
   storageUsage,
   visitStats,
   totalViews,
+  indexOverview,
   initialTab,
   initialInboxTab = "comments",
   initialShowcaseTab = "projects",
@@ -135,6 +141,7 @@ function AdminWorkspace({
   storageUsage: { files: number; bytes: number };
   visitStats: VisitStats;
   totalViews: number;
+  indexOverview: AdminIndexOverview;
   initialTab: AdminTab;
   initialInboxTab?: InboxSubTab;
   initialShowcaseTab?: ShowcaseSubTab;
@@ -287,6 +294,13 @@ function AdminWorkspace({
       label: "互动收件箱",
       icon: Inbox,
       badge: pendingInboxCount > 0 ? pendingInboxCount : undefined,
+      badgeTone: "warn",
+    },
+    {
+      key: "index",
+      label: "AI 索引",
+      icon: Database,
+      badge: indexOverview.summary.failed > 0 ? indexOverview.summary.failed : undefined,
       badgeTone: "warn",
     },
     { key: "showcase", label: "项目与技能", icon: Layers },
@@ -600,6 +614,8 @@ function AdminWorkspace({
               </div>
             </div>
           )}
+
+          {tab === "index" && <IndexManager overview={indexOverview} />}
 
           {tab === "settings" && <SettingsForm settings={siteSettings} />}
         </div>

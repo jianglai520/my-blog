@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/server/supabase";
 import { getSiteSettings } from "@/lib/site";
 import { getStorageUsage } from "@/lib/storage";
 import {
+  getAdminIndexOverview,
   getAdminLiveMetrics,
   getAdminPendingInbox,
   getAdminPostsAndCounts,
@@ -21,13 +22,14 @@ export const dynamic = "force-dynamic";
 
 /** 后台首屏数据：收件箱只取待处理样本，完整数据进入收件箱时再按需加载 */
 async function loadAdminData() {
-  const [postsAndCounts, siteSettings, storageUsage, pendingInbox, live] =
+  const [postsAndCounts, siteSettings, storageUsage, pendingInbox, live, indexOverview] =
     await Promise.all([
       getAdminPostsAndCounts(),
       getSiteSettings(),
       getStorageUsage(),
       getAdminPendingInbox(),
       getAdminLiveMetrics(),
+      getAdminIndexOverview(),
     ]);
 
   return {
@@ -36,6 +38,7 @@ async function loadAdminData() {
     storageUsage,
     pendingInbox,
     live,
+    indexOverview,
   };
 }
 
@@ -72,6 +75,7 @@ export default async function AdminPage({
       storageUsage={data.storageUsage}
       visitStats={data.live.visitStats}
       totalViews={data.live.totalViews}
+      indexOverview={data.indexOverview}
       initialTab={initialRoute.tab}
       initialInboxTab={initialRoute.inboxTab}
       initialShowcaseTab={initialRoute.showcaseTab}
