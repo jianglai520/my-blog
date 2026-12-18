@@ -46,7 +46,7 @@ export default function IndexManager({
   const [testResult, setTestResult] = useState<RetrievalTestResult | null>(null);
   const [testPending, startTest] = useTransition();
 
-  const { summary, posts } = overview;
+  const { summary, posts, eval: ragEval } = overview;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -229,6 +229,80 @@ export default function IndexManager({
               </p>
             )}
           </div>
+        )}
+      </section>
+
+      {/* 离线评测结果：由 scripts/eval-rag.mjs --save 写入，不在页面里实时计算 */}
+      <section className="admin-panel rounded-2xl p-5 sm:p-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-fg">检索评测</h2>
+            <p className="mt-1 text-xs text-fg-faint">
+              离线脚本结果，不在页面实时计算；更新请运行 node scripts/eval-rag.mjs --save
+            </p>
+          </div>
+          {ragEval && (
+            <span className="font-mono text-xs text-fg-faint">
+              评测时间 {formatDateTime(ragEval.evaluatedAt)}
+            </span>
+          )}
+        </div>
+
+        {!ragEval ? (
+          <p className="mt-4 text-xs text-fg-faint">
+            暂无评测结果。运行脚本后点击刷新即可看到数据。
+          </p>
+        ) : (
+          <>
+            <div className="mt-4 grid gap-4 sm:grid-cols-4">
+              <div className="admin-card rounded-xl p-4">
+                <p className="text-xs font-medium text-fg-muted">Recall@5</p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-fg">
+                  {(ragEval.recall5 * 100).toFixed(1)}%
+                </p>
+              </div>
+              <div className="admin-card rounded-xl p-4">
+                <p className="text-xs font-medium text-fg-muted">MRR@5</p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-fg">
+                  {ragEval.mrr5.toFixed(3)}
+                </p>
+              </div>
+              <div className="admin-card rounded-xl p-4">
+                <p className="text-xs font-medium text-fg-muted">检索延迟 P95</p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-fg">
+                  {ragEval.p95Ms} ms
+                </p>
+              </div>
+              <div className="admin-card rounded-xl p-4">
+                <p className="text-xs font-medium text-fg-muted">题目数</p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-fg">
+                  {ragEval.total}
+                </p>
+                <p className="mt-1 text-xs text-fg-faint">
+                  可回答 {ragEval.answerable} · 拒答 {ragEval.refusal}
+                </p>
+              </div>
+            </div>
+
+            {ragEval.misses.length > 0 && (
+              <div className="mt-4">
+                <p className="text-xs font-medium text-fg-muted">
+                  未命中题目（{ragEval.misses.length}）
+                </p>
+                <ul className="mt-2 space-y-1.5 text-xs text-fg-faint">
+                  {ragEval.misses.map((miss) => (
+                    <li key={miss.id}>
+                      <span className="font-mono">{miss.id}</span> {miss.question} → top [
+                      {miss.top.join(", ")}]
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <p className="mt-3 text-xs text-fg-faint">
+              拒答题最高相似度均值：{ragEval.avgRefusalSimilarity.toFixed(3)}（仅作参考）
+            </p>
+          </>
         )}
       </section>
 

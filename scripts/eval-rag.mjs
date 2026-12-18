@@ -1,5 +1,5 @@
 // RAG 检索评测：Recall@5 / MRR@5 / P95 延迟
-// 用法：node scripts/eval-rag.mjs
+// 用法：node scripts/eval-rag.mjs [--save]（--save 会把结果写入 site_settings.rag_eval 供后台展示）
 //
 // 说明：
 // - 只评测「检索」效果（不调用生成模型，避免 token 成本）
@@ -236,6 +236,29 @@ if (misses.length > 0) {
   for (const miss of misses) {
     console.log(`- ${miss.id} ${miss.question} → top: [${miss.top.join(", ")}]`);
   }
+}
+
+const result = {
+  evaluatedAt: new Date().toISOString(),
+  total: questions.length,
+  answerable,
+  refusal: refusalSimilarities.length,
+  recall5: Number((hit / Math.max(1, answerable)).toFixed(3)),
+  mrr5: Number((reciprocalRank / Math.max(1, answerable)).toFixed(3)),
+  p95Ms: Math.round(p95),
+  avgRefusalSimilarity: Number(avgRefusal.toFixed(3)),
+  misses,
+};
+
+if (process.argv.includes("--save")) {
+  await client.query(
+    `insert into site_settings (key, value, updated_at)
+     values ('rag_eval', $1, now())
+     on conflict (key) do update set value = excluded.value, updated_at = now()`,
+    [JSON.stringify(result)],
+  );
+  console.log(`
+已保存评测结果到 site_settings.rag_eval（${result.evaluatedAt}）`);
 }
 
 await client.end();

@@ -240,3 +240,11 @@ Route (app)
 - 展示：排名、文章标题（可跳转）、来源（向量 / 关键词 / 混合）、相似度、关键词分、分块序号、片段预览、总耗时。
 - 成本：仅 `requireAdmin()` 后的手动触发；每次 1 次 bge-m3 embedding（免费模型）+ 两条检索 SQL，不调用 DeepSeek；无公开请求/缓存变化。
 - 验证：tsc、lint、125 单测、build 通过；临时 E2E 验证检索测试返回结果并显示耗时。
+
+### AI 索引后台第三阶段：离线评测结果（2026-12-18）
+
+- `scripts/eval-rag.mjs` 新增 `--save`：把 Recall@5、MRR@5、P95 延迟、题目数、未命中题目写入 `site_settings.rag_eval`（upsert）。
+- 「AI 索引」页新增「检索评测」面板：展示 Recall@5、MRR@5、P95、题目数（可回答/拒答）、评测时间、未命中列表与拒答相似度均值。
+- 不在页面里实时计算：仅读取最近一次离线评测结果，避免每次打开后台都消耗 embedding 调用。
+- 成本：脚本一次批量向量化 31 个问题（免费 bge-m3），不调用 DeepSeek；后台只读一行 `site_settings`。
+- 验证：tsc、lint、125 单测、build 通过；临时 E2E 验证评测面板渲染 Recall@5 与未命中列表。

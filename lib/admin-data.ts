@@ -267,6 +267,46 @@ export type AdminIndexPostRow = {
   created_at: string;
 };
 
+export type AdminRagEval = {
+  evaluatedAt: string;
+  total: number;
+  answerable: number;
+  refusal: number;
+  recall5: number;
+  mrr5: number;
+  p95Ms: number;
+  avgRefusalSimilarity: number;
+  misses: { id: string; question: string; top: number[] }[];
+};
+
+function parseRagEval(raw: unknown): AdminRagEval | null {
+  try {
+    const value = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (!value || typeof value !== "object") return null;
+    const v = value as Record<string, unknown>;
+    if (typeof v.recall5 !== "number" || typeof v.mrr5 !== "number") return null;
+    return {
+      evaluatedAt: String(v.evaluatedAt ?? ""),
+      total: Number(v.total ?? 0),
+      answerable: Number(v.answerable ?? 0),
+      refusal: Number(v.refusal ?? 0),
+      recall5: Number(v.recall5),
+      mrr5: Number(v.mrr5),
+      p95Ms: Number(v.p95Ms ?? 0),
+      avgRefusalSimilarity: Number(v.avgRefusalSimilarity ?? 0),
+      misses: Array.isArray(v.misses)
+        ? (v.misses as Record<string, unknown>[]).map((m) => ({
+            id: String(m.id ?? ""),
+            question: String(m.question ?? ""),
+            top: Array.isArray(m.top) ? m.top.map(Number) : [],
+          }))
+        : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
 export type AdminIndexOverview = {
   summary: {
     published: number;
@@ -279,6 +319,8 @@ export type AdminIndexOverview = {
     lastIndexedAt: string | null;
   };
   posts: AdminIndexPostRow[];
+  /** 最近一次离线评测结果（site_settings.rag_eval） */
+  eval: AdminRagEval | null;
 };
 
 /**
@@ -286,7 +328,8 @@ export type AdminIndexOverview = {
  * 一次 left join 拿到每篇文章的分块数，避免逐篇查询。
  */
 export async function getAdminIndexOverview(): Promise<AdminIndexOverview> {
-  const result = await db.execute(sql`
+  const [result, evalResult] = await Promise.all([
+    db.execute(sql`
     select
       p.id,
       p.title,
@@ -303,7 +346,9 @@ export async function getAdminIndexOverview(): Promise<AdminIndexOverview> {
     order by
       case p.index_status when 'failed' then 0 when 'pending' then 1 else 2 end,
       p.created_at desc
-  `);
+  `),
+    db.execute(sql`select value from site_settings where key = 'rag_eval' limit 1`),
+  ]);
 
   const posts: AdminIndexPostRow[] = (result.rows ?? []).map((row) => {
     const raw = row as Record<string, unknown>;
@@ -338,5 +383,8 @@ export async function getAdminIndexOverview(): Promise<AdminIndexOverview> {
       lastIndexedAt,
     },
     posts,
+    eval: parseRagEval(
+      ((evalResult.rows?.[0] as { value?: unknown } | undefined)?.value) ?? null,
+    ),
   };
 }
