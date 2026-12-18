@@ -760,7 +760,8 @@ body::after {
 }
 
 /* ================= 后台工作台（.admin-shell） =================
-   脱离前台页眉/页脚与宋体阅读排版，采用利落无衬线体与双主题高对比语义色 */
+   配色与字体参考 2029-就业预告.html：白纸蓝字 + 蓝色强调，正文思源黑体、标题思源宋体。
+   只在 .admin-shell 作用域覆盖语义变量，不影响前台主题 */
 
 body:has(.admin-shell) .site-header,
 body:has(.admin-shell) .site-footer,
@@ -772,80 +773,100 @@ body:has(.admin-shell) > div {
   min-height: 100vh;
 }
 
-.admin-shell {
-  --font-sans: "Noto Sans SC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-display: "Noto Sans SC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-family: var(--font-sans);
-
-  --admin-accent: #6ee7d0;
-  --admin-accent-soft: rgba(53, 191, 171, 0.14);
-  --admin-accent-border: rgba(53, 191, 171, 0.34);
-
-  --admin-ok: #6ee7b7;
-  --admin-ok-soft: rgba(16, 185, 129, 0.14);
-  --admin-ok-border: rgba(16, 185, 129, 0.34);
-
-  --admin-warn: #fcd34d;
-  --admin-warn-soft: rgba(245, 158, 11, 0.14);
-  --admin-warn-border: rgba(245, 158, 11, 0.34);
-
-  --admin-danger: #fca5a5;
-  --admin-danger-soft: rgba(239, 68, 68, 0.13);
-  --admin-danger-border: rgba(239, 68, 68, 0.34);
+/* 后台固定为纸白底（不跟随 data-theme），并关掉前台的青绿光斑 */
+body:has(.admin-shell) {
+  background-color: #f5f7fb;
 }
 
-:root[data-theme="light"] .admin-shell {
-  --admin-accent: #187264;
-  --admin-accent-soft: rgba(31, 143, 126, 0.1);
-  --admin-accent-border: rgba(24, 114, 100, 0.28);
+body:has(.admin-shell)::before,
+body:has(.admin-shell)::after {
+  display: none;
+}
 
-  --admin-ok: #047857;
-  --admin-ok-soft: rgba(5, 150, 105, 0.1);
-  --admin-ok-border: rgba(4, 120, 87, 0.26);
+.admin-shell {
+  /* 语义变量覆盖：纸白底 + 深蓝字 + 蓝色品牌 */
+  --color-ink-950: #f5f7fb;
+  --color-ink-900: #ffffff;
+  --color-ink-800: #f4f7fc;
+  --color-ink-700: #dbe4f4;
+  --color-ink-600: #c3d1ea;
+
+  --color-fg: #152543;
+  --color-fg-muted: #33435b;
+  --color-fg-faint: #5d708b;
+
+  --color-brand-50: #eef4ff;
+  --color-brand-100: #dce9ff;
+  --color-brand-200: #c3d8ff;
+  --color-brand-300: #9bbcf5;
+  --color-brand-400: #4a7ad4;
+  --color-brand-500: #365fba;
+  --color-brand-600: #2c4f9f;
+  --color-brand-700: #23417f;
+  --color-brand-800: #1b3263;
+  --color-brand-900: #152543;
+
+  --color-glow-400: #4a82e1;
+  --color-glow-500: #23417f;
+
+  --shadow-glow: 0 0 24px 0 rgba(54, 95, 186, 0.22);
+  --shadow-glow-lg: 0 0 48px 0 rgba(74, 130, 225, 0.26);
+
+  /* 字体：正文无衬线、标题衬线（与参考页一致） */
+  --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Heiti SC", sans-serif;
+  --font-display: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "STZhongsong", serif;
+  font-family: var(--font-sans);
+  color: var(--color-fg);
+  background-color: #f5f7fb;
+
+  --admin-accent: #365fba;
+  --admin-accent-soft: rgba(54, 95, 186, 0.1);
+  --admin-accent-border: rgba(54, 95, 186, 0.28);
+
+  --admin-ok: #2f7d5b;
+  --admin-ok-soft: rgba(47, 125, 91, 0.1);
+  --admin-ok-border: rgba(47, 125, 91, 0.26);
 
   --admin-warn: #b45309;
-  --admin-warn-soft: rgba(217, 119, 6, 0.1);
+  --admin-warn-soft: rgba(180, 83, 9, 0.1);
   --admin-warn-border: rgba(180, 83, 9, 0.26);
 
   --admin-danger: #b91c1c;
-  --admin-danger-soft: rgba(220, 38, 38, 0.09);
+  --admin-danger-soft: rgba(185, 28, 28, 0.09);
   --admin-danger-border: rgba(185, 28, 28, 0.26);
 }
 
-.admin-sidebar {
-  background: color-mix(in oklab, var(--color-ink-900) 86%, transparent);
-  backdrop-filter: blur(20px) saturate(1.1);
-  -webkit-backdrop-filter: blur(20px) saturate(1.1);
-  border-color: color-mix(in oklab, var(--color-fg) 9%, transparent);
+.admin-shell h1,
+.admin-shell h2 {
+  font-family: var(--font-display);
 }
 
-:root[data-theme="light"] .admin-sidebar {
-  background: rgba(255, 255, 255, 0.86);
-  border-color: rgba(51, 79, 82, 0.1);
+.admin-shell :focus-visible {
+  outline: 3px solid #4a82e1;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.admin-shell ::selection {
+  background: #cddfff;
+  color: #0b214f;
+}
+
+/* 后台面板：白纸卡片 + 浅蓝描边，不做毛玻璃 */
+.admin-sidebar {
+  background: #ffffff;
+  border-color: #dbe4f4;
 }
 
 .admin-panel {
-  background: color-mix(in oklab, var(--color-ink-900) 76%, transparent);
-  backdrop-filter: blur(18px) saturate(1.1);
-  -webkit-backdrop-filter: blur(18px) saturate(1.1);
-  border: 1px solid color-mix(in oklab, var(--color-fg) 9%, transparent);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
-}
-
-:root[data-theme="light"] .admin-panel {
-  background: rgba(255, 255, 255, 0.8);
-  border: 1px solid rgba(51, 79, 82, 0.1);
-  box-shadow: 0 6px 20px rgba(51, 79, 82, 0.05);
+  background: #ffffff;
+  border: 1px solid #dbe4f4;
+  box-shadow: 0 10px 30px rgba(21, 37, 67, 0.06);
 }
 
 .admin-card {
-  background: color-mix(in oklab, var(--color-ink-800) 42%, transparent);
-  border: 1px solid color-mix(in oklab, var(--color-fg) 6%, transparent);
-}
-
-:root[data-theme="light"] .admin-card {
-  background: rgba(248, 250, 250, 0.65);
-  border: 1px solid rgba(51, 79, 82, 0.08);
+  background: #f7f9fd;
+  border: 1px solid #e1e8f6;
 }
 
 .admin-input {

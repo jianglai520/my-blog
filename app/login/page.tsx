@@ -16,8 +16,8 @@ export default function LoginPage() {
   );
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-md rounded-2xl border border-ink-700/60 bg-ink-900/60 p-8 shadow-glow">
+    <div className="admin-shell flex min-h-screen items-center justify-center px-4">
+      <div className="admin-panel w-full max-w-md rounded-2xl p-8">
         <h1 className="mb-6 text-center text-2xl font-bold text-fg">🔐 管理员登录</h1>
 
         {/* ===== 登录表单 ===== */}
@@ -59,7 +59,7 @@ export default function LoginPage() {
           {loginState.message && (
             <p
               className={`text-center text-sm ${
-                loginState.success ? "text-emerald-400" : "text-red-400"
+                loginState.success ? "text-emerald-700" : "text-red-700"
               }`}
             >
               {loginState.message}

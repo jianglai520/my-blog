@@ -467,8 +467,8 @@ function SkillRowEditor({
                   onClick={() => update("level", n)}
                   className={`text-lg leading-none transition-transform hover:scale-125 ${
                     n <= data.level
-                      ? "text-amber-400"
-                      : "text-ink-600 hover:text-ink-500"
+                      ? "text-amber-500"
+                      : "text-ink-600 hover:text-fg-faint"
                   }`}
                 >
                   ★

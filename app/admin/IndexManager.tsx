@@ -250,7 +250,7 @@ export default function IndexManager({
                               <span className="font-mono text-xs text-fg-faint">#{index + 1}</span>
                               <Link
                                 href={chunk.href}
-                                className="text-sm font-medium text-fg transition-colors hover:text-brand-300"
+                                className="text-sm font-medium text-fg transition-colors hover:text-brand-600"
                               >
                                 {chunk.title}
                               </Link>
@@ -442,7 +442,7 @@ export default function IndexManager({
               type="button"
               disabled={pending}
               onClick={handleRetryAll}
-              className="inline-flex items-center gap-2 rounded-lg border border-red-400/40 px-3 py-1.5 text-xs font-medium text-red-400 transition-colors hover:bg-red-400/10 disabled:opacity-50"
+              className="admin-badge-danger inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors hover:opacity-85 disabled:opacity-50"
             >
               <RefreshCw size={14} />
               {pending ? "提交中…" : `重试全部失败（${summary.failed}）`}

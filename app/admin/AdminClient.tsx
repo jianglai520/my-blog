@@ -23,7 +23,6 @@ import {
 import { logout } from "@/app/actions/auth";
 import { getPostContent } from "@/app/actions/posts";
 import { loadAdminInbox } from "@/app/actions/admin";
-import ThemeToggle from "@/app/components/ThemeToggle";
 import OverviewPanel from "./OverviewPanel";
 import IndexManager from "./IndexManager";
 import PostList from "./PostList";
@@ -420,7 +419,6 @@ function AdminWorkspace({
             前台
           </Link>
           <div className="flex items-center gap-1">
-            <ThemeToggle />
             <form action={logout}>
               <button
                 type="submit"

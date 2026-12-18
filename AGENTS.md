@@ -105,6 +105,7 @@ node scripts/optimize-storage-images.mjs --apply   # 备份原图后覆盖压缩
 ## 设计系统
 
 - 颜色/字体用**语义变量**（`--color-ink-*` / `--color-fg-*` / `--color-brand-*`，Tailwind `@theme`），支持深浅色主题（`[data-theme="light"]` 覆盖变量）
+- **后台固定纸白蓝字**（参考 `2029-就业预告.html`）：后台与登录页在 `.admin-shell` 作用域内覆盖 `--color-*` / `--font-*` / `--admin-*` 变量（底 `#f5f7fb`、字 `#152543`、强调 `#365fba`、标题思源宋体、正文思源黑体），并固定浅色不随 `data-theme` 切换；后台不显示 `ThemeToggle`。改后台配色只动 `app/globals.css` 的 `.admin-shell` 段，不要改全局 `@theme`，也不要在后台组件里写死 hex
 - 新样式**优先用语义类**（`bg-ink-900`/`text-fg`），**不要写死 hex 色值**（否则浅色模式不适配）
 - 图标用 `lucide-react`（注意品牌图标已移除，如 `Github` → 用 `GitFork`）
 

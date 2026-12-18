@@ -467,7 +467,7 @@ export default function PostForm({
             <button
               type="button"
               onClick={restoreDraft}
-              className="rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-semibold text-ink-950 transition-colors hover:bg-amber-400"
+              className="rounded-lg bg-amber-600 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-amber-700"
             >
               恢复草稿
             </button>
