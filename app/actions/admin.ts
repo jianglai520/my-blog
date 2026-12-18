@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { sql } from "drizzle-orm";
+import { db } from "@/lib/db";
 import { getServerSupabase, requireAdmin } from "@/lib/server/supabase";
 import { getAdminInbox } from "@/lib/admin-data";
 import { logger } from "@/lib/logger";
@@ -202,5 +204,51 @@ export async function testRetrieval(question: string): Promise<RetrievalTestResu
       success: false,
       message: "检索失败，请检查向量化密钥（EMBEDDING_API_KEY）或稍后重试",
     };
+  }
+}
+
+
+export type AdminChunkRow = {
+  index: number;
+  length: number;
+  content: string;
+};
+
+export type AdminChunksResult = {
+  success: boolean;
+  message?: string;
+  chunks?: AdminChunkRow[];
+};
+
+/** 后台按需读取某篇文章的分块列表（仅用于查看切块效果） */
+export async function getAdminPostChunks(postId: number): Promise<AdminChunksResult> {
+  try {
+    await requireAdmin();
+  } catch {
+    return { success: false, message: "无权限执行此操作" };
+  }
+  if (!Number.isInteger(postId) || postId <= 0) {
+    return { success: false, message: "文章 ID 不合法" };
+  }
+
+  try {
+    const result = await db.execute(sql`
+      select chunk_index, content
+      from article_chunks
+      where post_id = ${postId}
+      order by chunk_index asc
+    `);
+    const rows = (result.rows ?? []) as { chunk_index: number | string; content: string }[];
+    return {
+      success: true,
+      chunks: rows.map((row) => ({
+        index: Number(row.chunk_index),
+        length: String(row.content).length,
+        content: String(row.content),
+      })),
+    };
+  } catch (error) {
+    logger.error("读取文章分块失败:", error);
+    return { success: false, message: "读取分块失败，请稍后重试" };
   }
 }

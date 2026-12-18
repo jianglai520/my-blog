@@ -5,9 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Database, Loader2, RefreshCw, Search, X } from "lucide-react";
 import {
+  getAdminPostChunks,
   retryAllFailedIndexes,
   retryPostIndex,
   testRetrieval,
+  type AdminChunkRow,
   type RetrievalTestResult,
 } from "@/app/actions/admin";
 import { formatDateTime } from "@/lib/format";
@@ -46,6 +48,9 @@ export default function IndexManager({
   const [testResult, setTestResult] = useState<RetrievalTestResult | null>(null);
   const [testMode, setTestMode] = useState<"hybrid" | "vector" | "keyword">("hybrid");
   const [testPending, startTest] = useTransition();
+  const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [chunksByPost, setChunksByPost] = useState<Record<number, AdminChunkRow[]>>({});
+  const [chunkLoadingId, setChunkLoadingId] = useState<number | null>(null);
 
   const { summary, posts, eval: ragEval } = overview;
   const titleById = useMemo(
@@ -71,6 +76,27 @@ export default function IndexManager({
     { key: "failed", label: "失败", count: summary.failed },
     { key: "done", label: "已索引", count: summary.done },
   ];
+
+  function toggleChunks(postId: number) {
+    if (expandedId === postId) {
+      setExpandedId(null);
+      return;
+    }
+    setExpandedId(postId);
+    if (chunksByPost[postId]) return;
+
+    setChunkLoadingId(postId);
+    getAdminPostChunks(postId)
+      .then((res) => {
+        if (res.success && res.chunks) {
+          setChunksByPost((prev) => ({ ...prev, [postId]: res.chunks! }));
+        } else {
+          toast.push(res.message ?? "读取分块失败", "error");
+        }
+      })
+      .catch(() => toast.push("读取分块失败，请稍后重试", "error"))
+      .finally(() => setChunkLoadingId(null));
+  }
 
   function handleRetryPost(postId: number) {
     setBusyId(postId);
@@ -470,20 +496,55 @@ export default function IndexManager({
                       )}
                     </div>
 
-                    {post.index_status === "pending" ? (
-                      <span className="shrink-0 text-xs text-fg-faint">等待定时任务…</span>
-                    ) : (
+                    <div className="flex shrink-0 items-center gap-2">
                       <button
                         type="button"
-                        disabled={pending || isBusy}
-                        onClick={() => handleRetryPost(post.id)}
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-ink-600 px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg disabled:opacity-50"
+                        onClick={() => toggleChunks(post.id)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-ink-600 px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
                       >
-                        <RefreshCw size={14} className={isBusy ? "animate-spin" : ""} />
-                        {isBusy ? "提交中…" : "重新索引"}
+                        {expandedId === post.id ? "收起分块" : "查看分块"}
                       </button>
-                    )}
+                      {post.index_status === "pending" ? (
+                        <span className="text-xs text-fg-faint">等待定时任务…</span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={pending || isBusy}
+                          onClick={() => handleRetryPost(post.id)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-ink-600 px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg disabled:opacity-50"
+                        >
+                          <RefreshCw size={14} className={isBusy ? "animate-spin" : ""} />
+                          {isBusy ? "提交中…" : "重新索引"}
+                        </button>
+                      )}
+                    </div>
                   </div>
+
+                  {expandedId === post.id && (
+                    <div className="mt-3 rounded-xl border border-ink-700/50 bg-ink-900/40 p-3">
+                      {chunkLoadingId === post.id ? (
+                        <p className="flex items-center gap-2 text-xs text-fg-faint">
+                          <Loader2 size={14} className="animate-spin" />
+                          正在加载分块…
+                        </p>
+                      ) : !chunksByPost[post.id] ? null : chunksByPost[post.id].length === 0 ? (
+                        <p className="text-xs text-fg-faint">这篇文章还没有分块</p>
+                      ) : (
+                        <ul className="divide-y divide-ink-700/40">
+                          {chunksByPost[post.id].map((chunk) => (
+                            <li key={chunk.index} className="py-2.5 first:pt-0 last:pb-0">
+                              <p className="font-mono text-xs text-fg-faint">
+                                #{chunk.index} · {chunk.length} 字
+                              </p>
+                              <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-relaxed text-fg-muted">
+                                {chunk.content}
+                              </p>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
                 </li>
               );
             })}
