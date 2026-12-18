@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  ArrowLeft,
+  ArrowRight,
   ExternalLink,
-  FileText,
+  FolderGit2,
   GitFork,
   GraduationCap,
   Mail,
@@ -92,47 +94,61 @@ export default async function AboutPage() {
     external?: boolean;
   }[];
 
-  return (
-    <div className="mx-auto max-w-5xl px-4 py-12">
-      <Link
-        href="/"
-        className="mb-6 inline-block text-sm text-fg-muted transition-colors hover:text-brand-400"
-      >
-        ← 返回首页
-      </Link>
+  const sections = [
+    { href: "#about", label: "关于我" },
+    ...(projects.length > 0 ? [{ href: "#projects", label: "项目" }] : []),
+    ...(skills.length > 0 ? [{ href: "#skills", label: "技能" }] : []),
+    ...(resume.length > 0 ? [{ href: "#resume", label: "经历" }] : []),
+    { href: "#contact", label: "私信" },
+  ];
 
-      <header className="mb-8">
-        <h1 className="mb-2 flex items-center gap-3 text-3xl font-bold text-fg">
-          <span className="h-6 w-1 rounded bg-gradient-to-b from-glow-400 to-brand-500" />
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-8 sm:py-12">
+      <nav
+        aria-label="面包屑"
+        className="mb-4 flex items-center gap-2 text-xs text-fg-faint sm:mb-6 sm:text-sm"
+      >
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1 transition-colors hover:text-brand-400"
+        >
+          <ArrowLeft size={14} aria-hidden="true" />
+          首页
+        </Link>
+        <span aria-hidden="true">/</span>
+        <span className="text-fg-muted" aria-current="page">
           关于
-        </h1>
-        <p className="text-sm text-fg-faint">开发者名片 · 项目 · 经历 · 联系方式</p>
-      </header>
+        </span>
+      </nav>
 
       <div className="grid gap-6 md:grid-cols-[300px_1fr] md:items-start">
-        {/* ===== 左侧：开发者名片 ===== */}
-        <aside className="glass rounded-2xl p-6 md:sticky md:top-24">
-          <div className="avatar-ring mb-4 h-20 w-20">
-            {hasAvatar ? (
-              <Image
-                src={settings.avatar_url}
-                alt={settings.author_name}
-                width={80}
-                height={80}
-                className="h-full w-full rounded-full object-cover"
-                priority
-              />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-glow-500 font-display text-2xl font-bold text-white">
-                {settings.author_name.charAt(0)}
-              </div>
-            )}
+        {/* ===== 左侧：开发者名片 + 页内目录 ===== */}
+        <aside className="glass rounded-2xl p-5 md:sticky md:top-24 md:p-6">
+          <div className="flex items-center gap-4 md:block">
+            <div className="avatar-ring h-16 w-16 shrink-0 md:mb-4 md:h-20 md:w-20">
+              {hasAvatar ? (
+                <Image
+                  src={settings.avatar_url}
+                  alt={settings.author_name}
+                  width={80}
+                  height={80}
+                  className="h-full w-full rounded-full object-cover"
+                  priority
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-glow-500 font-display text-2xl font-bold text-white">
+                  {settings.author_name.charAt(0)}
+                </div>
+              )}
+            </div>
+            <div className="min-w-0">
+              <h1 className="truncate font-display text-xl font-bold text-fg md:text-2xl">
+                {settings.author_name}
+              </h1>
+              <p className="mt-0.5 font-mono text-xs text-fg-faint">@{handle}</p>
+            </div>
           </div>
 
-          <h2 className="font-display text-2xl font-bold text-fg">
-            {settings.author_name}
-          </h2>
-          <p className="mt-1 font-mono text-xs text-fg-faint">@{handle}</p>
           <p className="mt-3 text-sm leading-relaxed text-fg-muted">
             {settings.intro}
           </p>
@@ -145,11 +161,13 @@ export default async function AboutPage() {
                   href={link.href}
                   target={link.external ? "_blank" : undefined}
                   rel={link.external ? "noreferrer noopener" : undefined}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-brand-400/30 bg-brand-500/10 px-2.5 py-1 text-xs text-brand-300 transition-colors hover:border-brand-400/60 hover:bg-brand-500/15"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-ink-600/70 bg-ink-800/40 px-2.5 py-1.5 text-xs text-fg-muted transition-colors hover:border-brand-400/50 hover:text-fg"
                 >
-                  <link.icon size={12} />
+                  <link.icon size={12} aria-hidden="true" />
                   {link.label}
-                  {link.external && <ExternalLink size={10} />}
+                  {link.external && (
+                    <ExternalLink size={10} aria-hidden="true" />
+                  )}
                 </a>
               ))}
             </div>
@@ -171,12 +189,37 @@ export default async function AboutPage() {
               <div className="text-[11px] text-fg-faint">项目</div>
             </div>
           </div>
+
+          <nav
+            aria-label="页内导航"
+            className="mt-5 border-t border-ink-700/50 pt-4"
+          >
+            <p className="mb-2 text-[11px] font-medium tracking-wide text-fg-faint">
+              本页目录
+            </p>
+            <ul className="flex flex-wrap gap-x-4 gap-y-2 md:flex-col md:gap-1.5">
+              {sections.map((section) => (
+                <li key={section.href}>
+                  <a
+                    href={section.href}
+                    className="inline-flex items-center gap-1.5 text-xs text-fg-muted transition-colors hover:text-brand-400"
+                  >
+                    <span
+                      className="h-1 w-1 rounded-full bg-brand-400/70"
+                      aria-hidden="true"
+                    />
+                    {section.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </aside>
 
         {/* ===== 右侧：内容 ===== */}
         <div className="space-y-6">
           {/* 关于我 */}
-          <section className="glass rounded-2xl p-6">
+          <section id="about" className="glass scroll-mt-24 rounded-2xl p-6">
             <SectionTitle>关于我</SectionTitle>
             <p className="whitespace-pre-wrap text-sm leading-relaxed text-fg-muted">
               {settings.bio}
@@ -185,45 +228,71 @@ export default async function AboutPage() {
 
           {/* Pinned 项目 */}
           {projects.length > 0 && (
-            <section>
+            <section id="projects" className="scroll-mt-24">
               <SectionTitle>Pinned 项目</SectionTitle>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div
+                className={`grid gap-4 ${
+                  shownProjects.length === 1 ? "" : "sm:grid-cols-2"
+                }`}
+              >
                 {shownProjects.map((project, index) => (
                   <Link
                     key={`${project.name}-${index}`}
                     href={`/projects/${projectSlug(project, index)}`}
-                    className="glass group flex flex-col rounded-2xl p-5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-glow"
+                    className="glass group flex flex-col overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-0.5 hover:shadow-glow"
                   >
-                    <div className="flex items-center gap-2">
-                      <FileText size={15} className="text-brand-400" />
-                      <h3 className="truncate text-sm font-semibold text-fg transition-colors group-hover:text-brand-400">
-                        {project.name}
-                      </h3>
-                      {project.year && (
-                        <span className="ml-auto flex-shrink-0 font-mono text-[11px] text-fg-faint">
-                          {project.year}
-                        </span>
+                    <div className="relative aspect-[2/1] shrink-0 overflow-hidden">
+                      {project.cover ? (
+                        <Image
+                          src={project.cover}
+                          alt={project.name}
+                          fill
+                          sizes="(max-width: 768px) 100vw, 22rem"
+                          style={{
+                            objectPosition: project.coverPosition || "50% 50%",
+                          }}
+                          className="object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-brand-500 via-brand-600 to-glow-500 px-4">
+                          <FolderGit2
+                            size={20}
+                            className="text-white/50"
+                            aria-hidden="true"
+                          />
+                          <span className="line-clamp-2 text-center font-display text-lg font-bold leading-snug text-white/95">
+                            {project.name}
+                          </span>
+                        </div>
                       )}
+                      <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/20 to-transparent" />
                     </div>
-                    {project.description && (
-                      <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-fg-muted">
-                        {project.description}
-                      </p>
-                    )}
-                    {project.tech && (
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        {splitTech(project.tech)
-                          .slice(0, 5)
-                          .map((t) => (
-                            <span
-                              key={t}
-                              className="rounded-full border border-ink-600 bg-ink-800/40 px-2 py-0.5 text-[10px] text-fg-faint"
-                            >
-                              {t}
-                            </span>
-                          ))}
+
+                    <div className="flex flex-1 flex-col p-4">
+                      <div className="flex items-center gap-2">
+                        <h3 className="truncate text-sm font-semibold text-fg transition-colors group-hover:text-brand-400">
+                          {project.name}
+                        </h3>
+                        {project.year && (
+                          <span className="ml-auto shrink-0 font-mono text-[11px] text-fg-faint">
+                            {project.year}
+                          </span>
+                        )}
                       </div>
-                    )}
+                      {project.description && (
+                        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-fg-muted">
+                          {project.description}
+                        </p>
+                      )}
+                      {project.tech && (
+                        <p className="mt-2 truncate text-[11px] text-fg-faint">
+                          {splitTech(project.tech).slice(0, 5).join(" · ")}
+                        </p>
+                      )}
+                      <span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs text-fg-faint transition-colors group-hover:text-brand-400">
+                        查看详情 <ArrowRight size={13} aria-hidden="true" />
+                      </span>
+                    </div>
                   </Link>
                 ))}
               </div>
@@ -240,21 +309,45 @@ export default async function AboutPage() {
 
           {/* 技能 */}
           {skills.length > 0 && (
-            <section className="glass rounded-2xl p-6">
+            <section id="skills" className="glass scroll-mt-24 rounded-2xl p-6">
               <SectionTitle>技能</SectionTitle>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
                 {topSkills.map((skill) => (
-                  <span
+                  <div
                     key={`${skill.group}-${skill.name}`}
+                    className="flex items-center gap-2.5"
                     title={`${LEVEL_LABELS[skill.level]} ${skill.level}/5`}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-brand-400/30 bg-brand-500/10 px-3 py-1 text-xs text-brand-300"
                   >
-                    {skill.icon && <span aria-hidden="true">{skill.icon}</span>}
-                    {skill.name}
-                    <span className="font-mono text-[10px] text-brand-400/70">
-                      {skill.level}
+                    {skill.icon ? (
+                      <span className="w-4 shrink-0 text-center text-xs" aria-hidden="true">
+                        {skill.icon}
+                      </span>
+                    ) : (
+                      <span
+                        className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-400/80"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="min-w-0 flex-1 truncate text-sm text-fg">
+                      {skill.name}
                     </span>
-                  </span>
+                    <span
+                      className="flex shrink-0 items-center gap-0.5"
+                      aria-hidden="true"
+                    >
+                      {[1, 2, 3, 4, 5].map((level) => (
+                        <span
+                          key={level}
+                          className={`h-1.5 w-2 rounded-full ${
+                            level <= skill.level ? "bg-brand-500" : "bg-ink-600/80"
+                          }`}
+                        />
+                      ))}
+                    </span>
+                    <span className="sr-only">
+                      {LEVEL_LABELS[skill.level]} {skill.level}/5
+                    </span>
+                  </div>
                 ))}
               </div>
               {skills.length > ABOUT_SKILL_LIMIT && (
@@ -270,38 +363,46 @@ export default async function AboutPage() {
 
           {/* 经历 */}
           {resume.length > 0 && (
-            <section className="glass rounded-2xl p-6">
+            <section id="resume" className="glass scroll-mt-24 rounded-2xl p-6">
               <SectionTitle>经历</SectionTitle>
-              <div className="space-y-3">
+              <ol className="relative space-y-4 border-l border-ink-700/60 pl-5">
                 {shownResume.map((item, index) => (
-                  <div
+                  <li
                     key={`${item.type}-${item.title}-${index}`}
-                    className="flex items-start justify-between gap-4 border-b border-ink-700/40 pb-3 last:border-b-0 last:pb-0"
+                    className="relative"
                   >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full border border-ink-600 bg-ink-800/40 px-2 py-0.5 text-[10px] text-fg-faint">
-                          {item.type}
-                        </span>
-                        <span className="text-sm font-medium text-fg">{item.title}</span>
+                    <span
+                      className="absolute -left-[1.5rem] top-1.5 h-2 w-2 rounded-full border-2 border-brand-500 bg-ink-900"
+                      aria-hidden="true"
+                    />
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-md border border-ink-600/70 bg-ink-800/40 px-1.5 py-0.5 text-[10px] text-fg-faint">
+                            {item.type}
+                          </span>
+                          <span className="text-sm font-medium text-fg">
+                            {item.title}
+                          </span>
+                        </div>
+                        {item.org && (
+                          <p className="mt-1 text-xs text-fg-muted">{item.org}</p>
+                        )}
+                        {item.desc && (
+                          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-fg-faint">
+                            {item.desc}
+                          </p>
+                        )}
                       </div>
-                      {item.org && (
-                        <p className="mt-1 text-xs text-fg-muted">{item.org}</p>
-                      )}
-                      {item.desc && (
-                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-fg-faint">
-                          {item.desc}
-                        </p>
+                      {item.time && (
+                        <span className="shrink-0 font-mono text-[11px] text-fg-faint">
+                          {item.time}
+                        </span>
                       )}
                     </div>
-                    {item.time && (
-                      <span className="flex-shrink-0 font-mono text-[11px] text-fg-faint">
-                        {item.time}
-                      </span>
-                    )}
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ol>
               {resume.length > ABOUT_RESUME_LIMIT && (
                 <Link
                   href="/resume"
@@ -314,7 +415,7 @@ export default async function AboutPage() {
           )}
 
           {/* 私信 */}
-          <section id="contact" className="glass rounded-2xl p-6">
+          <section id="contact" className="glass scroll-mt-24 rounded-2xl p-6">
             <SectionTitle>给我发私信</SectionTitle>
             <p className="mb-5 text-sm text-fg-faint">
               想合作、交流或说点悄悄话？填下面的表单，内容仅站长可见，不会公开。

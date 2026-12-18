@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
+import { Loader2, Mail } from "lucide-react";
 import { createMessage, type MessageFormState } from "@/app/actions/messages";
 
 const initial: MessageFormState = { message: "", success: false };
@@ -14,9 +15,18 @@ export default function MessageForm() {
     createMessage,
     initial
   );
+  const formRef = useRef<HTMLFormElement>(null);
+  const lastState = useRef(state);
+
+  // 发送成功且是新一次结果时清空表单（保留成功提示）
+  useEffect(() => {
+    if (state === lastState.current) return;
+    lastState.current = state;
+    if (state.success) formRef.current?.reset();
+  }, [state]);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form ref={formRef} action={formAction} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="msg-name" className="mb-2 block text-sm text-fg-muted">
@@ -58,19 +68,32 @@ export default function MessageForm() {
           className={`${inputCls} resize-y`}
         />
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
           disabled={pending}
-          className="rounded-lg bg-gradient-to-r from-brand-600 to-brand-500 px-6 py-3 font-medium text-white transition-colors hover:from-brand-500 hover:to-glow-400 disabled:cursor-not-allowed disabled:bg-ink-600 disabled:text-fg-faint"
+          className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-brand-600 to-brand-500 px-6 py-3 font-medium text-white transition-colors hover:from-brand-500 hover:to-glow-400 disabled:cursor-not-allowed disabled:bg-ink-600 disabled:text-fg-faint"
         >
-          {pending ? "发送中…" : "✉️ 发送私信"}
+          {pending ? (
+            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+          ) : (
+            <Mail size={15} aria-hidden="true" />
+          )}
+          {pending ? "发送中…" : "发送私信"}
         </button>
-        {state.message && (
-          <span className={`text-sm ${state.success ? "text-emerald-400" : "text-red-400"}`}>
-            {state.message}
-          </span>
-        )}
+        <span
+          role="status"
+          aria-live="polite"
+          className={`text-sm ${
+            state.message
+              ? state.success
+                ? "text-emerald-400"
+                : "text-red-400"
+              : "sr-only"
+          }`}
+        >
+          {state.message}
+        </span>
       </div>
     </form>
   );
