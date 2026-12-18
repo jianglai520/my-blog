@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   guestbookMessages,
@@ -9,15 +9,33 @@ import {
 
 export type GuestbookMessageWithReplies = GuestbookMessage & { replies: Reply[] };
 
-/** 留言板留言（公开读，时间倒序，最新 200 条，附带游客回复） */
-export async function getGuestbookMessages(): Promise<GuestbookMessageWithReplies[]> {
-  const rows = await db
-    .select()
-    .from(guestbookMessages)
-    .orderBy(desc(guestbookMessages.created_at))
-    .limit(200);
+/** 留言板每页条数（路径分页 /guestbook/page/N） */
+export const GUESTBOOK_PAGE_SIZE = 20;
 
-  if (!rows.length) return [];
+export type GuestbookPageResult = {
+  messages: GuestbookMessageWithReplies[];
+  total: number;
+};
+
+/** 留言板留言（公开读，时间倒序，分页，附带游客回复） */
+export async function getGuestbookMessages(
+  page = 1,
+): Promise<GuestbookPageResult> {
+  const safePage = Math.max(1, Math.floor(page) || 1);
+  const offset = (safePage - 1) * GUESTBOOK_PAGE_SIZE;
+
+  const [rows, [countRow]] = await Promise.all([
+    db
+      .select()
+      .from(guestbookMessages)
+      .orderBy(desc(guestbookMessages.created_at))
+      .limit(GUESTBOOK_PAGE_SIZE)
+      .offset(offset),
+    db.select({ value: count() }).from(guestbookMessages),
+  ]);
+  const total = Number(countRow?.value ?? 0);
+
+  if (!rows.length) return { messages: [], total };
 
   const replyRows = await db
     .select()
@@ -40,8 +58,11 @@ export async function getGuestbookMessages(): Promise<GuestbookMessageWithReplie
     byTarget.set(reply.target_id, list);
   }
 
-  return rows.map((message) => ({
-    ...message,
-    replies: byTarget.get(message.id) ?? [],
-  }));
+  return {
+    messages: rows.map((message) => ({
+      ...message,
+      replies: byTarget.get(message.id) ?? [],
+    })),
+    total,
+  };
 }

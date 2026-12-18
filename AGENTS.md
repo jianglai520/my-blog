@@ -25,7 +25,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **列表/搜索不要查整篇正文**：只 select 必要列；无摘要时的兜底用 `left(content, 500)`；阅读时长读 `posts.reading_minutes`、字数读 `posts.word_count`（发布/编辑时写入，历史数据用 `scripts/backfill-reading-time.mjs` 回填）
 - **后台列表只传文章元数据**：编辑时通过 `getPostContent` Server Action 按需取正文；后台视图切换用客户端状态（`pushState` 同步 `?tab=`，监听 `popstate`）；首屏只传待处理样本，完整收件箱由 `loadAdminInbox()` 在进入收件箱时按需加载，计数来自服务端 `AdminCounts`
 - **页面默认用 ISR**（`export const revalidate = 86400`）；只有必须读取 cookie / 实时请求数据时才用 `force-dynamic`。不要为了“数据最新”滥用 `force-dynamic`，也不要缩短到 60 秒：爬虫会把每次过期访问都变成一次完整重渲染，直接烧 Fluid CPU 与 ISR 写入额度。内容变更应靠 `revalidatePath` / `updateTag` 主动失效
-- **分页优先用路径参数**（`/page/N`、`/tags/[slug]/page/N`）；不要让页面读取 `searchParams`，否则会失去静态化与预取，爬虫访问会直接消耗函数 CPU
+- **分页优先用路径参数**（`/page/N`、`/tags/[slug]/page/N`、`/guestbook/page/N`）；不要让页面读取 `searchParams`，否则会失去静态化与预取，爬虫访问会直接消耗函数 CPU
 - **外部字体 CSS 不得阻塞渲染**：等页面 `load` 后再异步注入（`media="print"` → `onload` 切 `all`），不要把 Google Fonts 的 `<link rel="stylesheet">` 直接放 `<head>`
 - **首页 B 方案**：`app/HomeContent.tsx` 使用全站搜索、站点统计、首篇精选、热门主题与紧凑文章列表；搜索仅提交时跳转，支持 `/` 与 Ctrl/Cmd+K 聚焦，不做输入即请求。标签默认显示 6 个，其余折叠；首页与 `/page/N` 继续保持 86400 秒 ISR。
 - **搜索可读性**：搜索结果关键词用 `.search-highlight`，标签用 `.search-result-tag`，浅色模式必须深青字配浅青底，禁止沿用浅色 `brand-200/300` 文字；首页 `.home-search-field` 聚焦用 160ms 边框与柔和光晕，不用突兀 ring。
@@ -38,6 +38,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **限流**：`rate_limit_events` 表 + `lib/server/rate-limit.ts`；不要用进程内 Map（Vercel 多实例失效）。评论 / 留言 / 游客回复 / 私信 / 附件下载都必须走 `checkRateLimit(bucket, hashIp(...), max, windowSeconds)`，不要再用 anon 客户端 `select count(*)`（anon 对 `comments.ip` 已无 SELECT 权限，会静默失效）
 - **浏览量**：`record_post_view` RPC + `post_views` 表，同一访客每天每篇只计一次
 - **访客 UV**：`site_visits` + `/api/visit`，按天去重；站长登录态与爬虫不计入
+- **留言板分页**：`/guestbook`（第 1 页）与 `/guestbook/page/N` 共用 `app/guestbook/GuestbookView.tsx`，每页 20 条；增加/回复/删除留言后需同时 `revalidatePath("/guestbook")` 与 `revalidatePath("/guestbook/page/[page]", "page")`
 
 ## 前端加载与草稿
 

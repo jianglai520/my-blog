@@ -70,6 +70,7 @@ export async function createGuestbookMessage(
   }
 
   revalidatePath("/guestbook");
+  revalidatePath("/guestbook/page/[page]", "page");
   return { message: "✅ 留言成功！", success: true };
 }
 
@@ -110,6 +111,7 @@ export async function createAdminGuestbookMessage(
   }
 
   revalidatePath("/guestbook");
+  revalidatePath("/guestbook/page/[page]", "page");
   revalidatePath("/admin");
   return { message: "✅ 留言已发布", success: true };
 }
@@ -158,6 +160,7 @@ export async function replyGuestbookMessage(
   }
 
   revalidatePath("/guestbook");
+  revalidatePath("/guestbook/page/[page]", "page");
   revalidatePath("/admin");
   return {
     message: replyText ? "✅ 回复已保存" : "✅ 回复已清除",
@@ -190,5 +193,6 @@ export async function deleteGuestbookMessage(formData: FormData): Promise<void> 
   }
 
   revalidatePath("/guestbook");
+  revalidatePath("/guestbook/page/[page]", "page");
   revalidatePath("/admin");
 }

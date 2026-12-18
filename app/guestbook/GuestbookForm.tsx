@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { Loader2, Send } from "lucide-react";
 import {
   createGuestbookMessage,
   type GuestbookFormState,
@@ -14,13 +16,26 @@ const inputCls =
 
 /** 留言板表单（信件风格：署名 + 内容，调用 Server Action，带 IP 限流） */
 export default function GuestbookForm() {
+  const router = useRouter();
   const [state, formAction, pending] = useActionState<GuestbookFormState, FormData>(
     createGuestbookMessage,
     initial
   );
+  const formRef = useRef<HTMLFormElement>(null);
+  const lastState = useRef(state);
+
+  // 提交成功且是新一次结果时清空表单（含头像预览），并刷新列表让新留言立即可见
+  useEffect(() => {
+    if (state === lastState.current) return;
+    lastState.current = state;
+    if (state.success) {
+      formRef.current?.reset();
+      router.refresh();
+    }
+  }, [state, router]);
 
   return (
-    <form action={formAction} className="space-y-5">
+    <form ref={formRef} action={formAction} className="space-y-5">
       <div>
         <label
           htmlFor="gb-name"
@@ -59,23 +74,32 @@ export default function GuestbookForm() {
         />
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
           disabled={pending}
-          className="rounded-lg bg-gradient-to-r from-brand-600 to-brand-500 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:from-brand-500 hover:to-glow-400 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-brand-600 to-brand-500 px-6 py-2.5 text-sm font-medium text-white transition-all hover:from-brand-500 hover:to-glow-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
         >
-          {pending ? "寄出中…" : "✉️ 寄出"}
+          {pending ? (
+            <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+          ) : (
+            <Send size={14} aria-hidden="true" />
+          )}
+          {pending ? "寄出中…" : "寄出"}
         </button>
-        {state.message && (
-          <span
-            className={`text-sm ${
-              state.success ? "text-emerald-400" : "text-red-400"
-            }`}
-          >
-            {state.message}
-          </span>
-        )}
+        <span
+          role="status"
+          aria-live="polite"
+          className={`text-sm ${
+            state.message
+              ? state.success
+                ? "text-emerald-400"
+                : "text-red-400"
+              : "sr-only"
+          }`}
+        >
+          {state.message}
+        </span>
       </div>
     </form>
   );

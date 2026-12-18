@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useActionState } from "react";
 import { useRouter } from "next/navigation";
+import { Loader2, Send } from "lucide-react";
 import AvatarPicker from "@/app/components/AvatarPicker";
 import { createReply, type ReplyFormState } from "@/app/actions/replies";
 
@@ -45,7 +46,7 @@ export default function ReplyForm({
 
   return (
     <details ref={detailsRef} className="group mt-4">
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-xs text-fg-faint transition-colors hover:text-brand-300">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md text-xs text-fg-faint transition-colors hover:text-brand-300 active:opacity-70">
         <span aria-hidden="true">↩</span>
         回复
       </summary>
@@ -83,17 +84,28 @@ export default function ReplyForm({
           <button
             type="submit"
             disabled={pending}
-            className="rounded-lg bg-gradient-to-r from-brand-600 to-brand-500 px-4 py-2 text-xs font-medium text-white transition-colors hover:from-brand-500 hover:to-glow-400 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-brand-600 to-brand-500 px-4 py-2 text-xs font-medium text-white transition-all hover:from-brand-500 hover:to-glow-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
           >
+            {pending ? (
+              <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+            ) : (
+              <Send size={12} aria-hidden="true" />
+            )}
             {pending ? "发送中…" : "发送回复"}
           </button>
-          {state.message && (
-            <span
-              className={`text-xs ${state.success ? "text-emerald-400" : "text-red-400"}`}
-            >
-              {state.message}
-            </span>
-          )}
+          <span
+            role="status"
+            aria-live="polite"
+            className={`text-xs ${
+              state.message
+                ? state.success
+                  ? "text-emerald-400"
+                  : "text-red-400"
+                : "sr-only"
+            }`}
+          >
+            {state.message}
+          </span>
         </div>
       </form>
     </details>

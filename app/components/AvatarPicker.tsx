@@ -109,7 +109,7 @@ export default function AvatarPicker({
           type="button"
           disabled={pending}
           onClick={() => fileRef.current?.click()}
-          className="rounded-lg border border-ink-600 px-3 py-1.5 text-xs text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg disabled:opacity-50"
+          className="rounded-lg border border-ink-600 px-3 py-1.5 text-xs text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg active:scale-[0.98] disabled:opacity-50"
         >
           {pending ? "处理中…" : value ? "更换头像" : "上传头像"}
         </button>

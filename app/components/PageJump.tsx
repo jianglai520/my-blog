@@ -67,7 +67,7 @@ export default function PageJump({
       />
       <button
         type="submit"
-        className="rounded-lg border border-ink-600 px-3 py-2 text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg"
+        className="rounded-lg border border-ink-600 px-3 py-2 text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg active:opacity-70"
       >
         跳转
       </button>
