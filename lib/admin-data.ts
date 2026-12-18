@@ -276,7 +276,7 @@ export type AdminRagEval = {
   mrr5: number;
   p95Ms: number;
   avgRefusalSimilarity: number;
-  misses: { id: string; question: string; top: number[] }[];
+  misses: { id: string; question: string; expected: number[]; top: number[] }[];
 };
 
 function parseRagEval(raw: unknown): AdminRagEval | null {
@@ -298,6 +298,7 @@ function parseRagEval(raw: unknown): AdminRagEval | null {
         ? (v.misses as Record<string, unknown>[]).map((m) => ({
             id: String(m.id ?? ""),
             question: String(m.question ?? ""),
+            expected: Array.isArray(m.expected) ? m.expected.map(Number) : [],
             top: Array.isArray(m.top) ? m.top.map(Number) : [],
           }))
         : [],

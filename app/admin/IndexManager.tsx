@@ -47,6 +47,10 @@ export default function IndexManager({
   const [testPending, startTest] = useTransition();
 
   const { summary, posts, eval: ragEval } = overview;
+  const titleById = useMemo(
+    () => new Map(posts.map((post) => [post.id, post.title])),
+    [posts],
+  );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -289,11 +293,25 @@ export default function IndexManager({
                 <p className="text-xs font-medium text-fg-muted">
                   未命中题目（{ragEval.misses.length}）
                 </p>
-                <ul className="mt-2 space-y-1.5 text-xs text-fg-faint">
+                <ul className="mt-2 space-y-2 text-xs text-fg-faint">
                   {ragEval.misses.map((miss) => (
                     <li key={miss.id}>
-                      <span className="font-mono">{miss.id}</span> {miss.question} → top [
-                      {miss.top.join(", ")}]
+                      <p>
+                        <span className="font-mono">{miss.id}</span> {miss.question}
+                      </p>
+                      <p className="mt-0.5">
+                        期望：
+                        {miss.expected.length > 0
+                          ? miss.expected
+                              .map((id) => `《${titleById.get(id) ?? `#${id}`}》`)
+                              .join("、")
+                          : "未记录"}
+                        <span className="mx-1.5">·</span>
+                        实际 Top：
+                        {miss.top
+                          .map((id) => `《${titleById.get(id) ?? `#${id}`}》`)
+                          .join("、")}
+                      </p>
                     </li>
                   ))}
                 </ul>

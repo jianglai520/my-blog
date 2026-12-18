@@ -214,7 +214,7 @@ for (let i = 0; i < questions.length; i++) {
     hit++;
     reciprocalRank += 1 / (rank + 1);
   } else {
-    misses.push({ id: item.id, question: item.question, top: uniquePosts });
+    misses.push({ id: item.id, question: item.question, expected: [...expected], top: uniquePosts });
   }
 }
 
