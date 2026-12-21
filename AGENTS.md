@@ -111,6 +111,7 @@ node scripts/optimize-storage-images.mjs --apply   # 备份原图后覆盖压缩
 - **前台小字号 token**：元信息 / 辅助文字统一用 `text-meta`（`@theme` 中 `--text-meta: 0.75rem`，12px / 行高 1.5），不要再用 `text-[10px]`、`text-[10.5px]`、`text-[11px]` 这类任意值；引入新字号前先复用 `text-xs` / `text-sm` / `text-meta`
 - 新样式**优先用语义类**（`bg-ink-900`/`text-fg`），**不要写死 hex 色值**（否则浅色模式不适配）
 - 图标用 `lucide-react`（注意品牌图标已移除，如 `Github` → 用 `GitFork`）
+- **站点图标**：`app/favicon.ico`（16/32/48/64）、`app/icon.png`（512）、`app/apple-icon.png`（180）由 Next.js 元数据文件约定自动注入，不要在 `layout.tsx` 手写 `icons`；更换时三个文件一起更新，ICO 内嵌 PNG 必须是 RGBA（否则 Turbopack 构建报 `PNG is not in RGBA format`）
 
 ## 测试
 

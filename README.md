@@ -87,6 +87,7 @@ npm run eval:rag  # RAG retrieval eval (Recall@5 / MRR / P95)
 | 🗂 **Archives / About** | Timeline archive page (gradient timeline, collapsible month groups, changelog-style commit rows with mono date/short hash/reading time/word count); **developer-profile about page** (sticky profile card, pinned projects, skills, experience, private-message form, display limits) |
 | ⚙️ **Site settings** | Edit author name/intro/GitHub/email/**avatar (upload or URL)**/ICP from admin, instant effect |
 | 🌗 **Light/dark theme** | Front-end header toggle; follows system + manual choice persisted (localStorage); the admin sidebar also has a toggle and keeps its own light/dark palette |
+| 🎨 **Site icons** | Generated from the blog avatar (center crop): `app/favicon.ico` (16/32/48/64), `app/icon.png` (512×512), `app/apple-icon.png` (180×180); injected automatically via Next.js metadata file conventions with hashed `<link>` tags (no manual `icons` config in layout) |
 | 🎨 **Admin visual theme** | A separate **black-and-white minimal** light/dark pair: light `#ffffff` bg / `#111111` text / `#171717` accent, dark `#0a0a0a` bg (`#141414` panels, `#1c1c1c` cards) / `#ededed` text / `#e5e5e5` accent; typography split: page titles and KPI numbers in serif, panel headings/body in sans, timestamps/IDs in mono. Implemented by overriding design tokens inside `.admin-shell`, so the public site is untouched; the login page shares it |
 | 💬 Comments | Name + content, **optional visitor avatar upload** (96×96 WebP, stored as data URL), instant display; **owner can reply** from admin; **the owner can also post a comment while logged in** (badged as owner); **visitors can reply** in a separate thread (never labeled as owner); admin single delete / **bulk delete** (60s IP rate limit) |
 | 💬 **Guestbook** | Standalone `/guestbook` page in **letter/editorial style** (serif letters, signature line, decorative quote), **path pagination of 20 messages per page** (`/guestbook/page/N`, with page jump), anonymous + IP rate limit; **optional avatar upload**; the form shows a pending spinner and an accessible status message, and clears on success; **owner can publish a message** from admin (badged as owner); **owner can reply**; **visitors can reply** in a separate thread (visible and deletable from admin); admin delete |
@@ -169,7 +170,9 @@ my-blog/
 │   ├── robots.ts                   # search engine + AI crawler rules
 │   ├── llms.txt/                   # AI-readable site index (llmstxt.org)
 │   ├── sitemap.ts                  # dynamic sitemap
-│   └── favicon.ico
+│   ├── favicon.ico                 # multi-size site icon (16/32/48/64)
+│   ├── icon.png                    # 512×512 site icon
+│   └── apple-icon.png              # 180×180 iOS home screen icon
 ├── db/
 │   └── schema.ts                    # Drizzle schema (type truth, DB structure entry)
 ├── lib/
