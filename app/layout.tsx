@@ -34,9 +34,6 @@ export const metadata: Metadata = {
     locale: "zh_CN",
     images: [{ url: "/og.png", width: 1200, height: 630, alt: "jianglai520" }],
   },
-  icons: {
-    icon: "/favicon.ico",
-  },
   alternates: {
     types: {
       "application/rss+xml": `${SITE_URL}/feed.xml`,
