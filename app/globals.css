@@ -1001,7 +1001,7 @@ body:has(.admin-shell)::after {
 .bento-page {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 24px 24px 96px;
+  padding: 24px 24px 36px;
 }
 
 .bento-grid {
@@ -1735,7 +1735,7 @@ body:has(.admin-shell)::after {
 
 @media (max-width: 680px) {
   .bento-page {
-    padding: 18px 16px 104px;
+    padding: 18px 16px 36px;
   }
   .bento-grid {
     grid-template-columns: 1fr;

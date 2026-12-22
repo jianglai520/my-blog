@@ -10,7 +10,7 @@ export default async function SiteFooter() {
   ]);
 
   return (
-    <footer className="site-footer mt-16 border-t border-ink-700">
+    <footer className="site-footer border-t border-ink-700">
       <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-4 px-6 py-8 text-xs text-fg-faint">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span>
