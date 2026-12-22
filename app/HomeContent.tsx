@@ -252,20 +252,27 @@ export default async function HomeContent({ page }: { page: number }) {
           </article>
         )}
 
-        {/* 3. Ask AI / Search (inverse) */}
+        {/* 3. Ask AI / Search（方案 D · 极简大搜索） */}
         <article className="bento-card bento-card-ai">
-          <div>
-            <span className="bento-eyebrow">
-              <Sparkles size={12} aria-hidden="true" />
-              RAG 知识库 · 混合检索
-            </span>
-            <h2>向博客的 {total} 篇文章提问</h2>
-          </div>
+          <span className="bento-ai-badge">
+            <Sparkles size={11} aria-hidden="true" />
+            已收录 {total} 篇文章
+          </span>
+          <h2>今天想问博客什么？</h2>
           <HomeSearch />
-          <div className="bento-ai-chips">
-            <span className="bento-ai-chip">BGE-M3 + pgvector</span>
-            <span className="bento-ai-chip">DeepSeek 流式</span>
-            <span className="bento-ai-chip">引用原文溯源</span>
+          <div className="bento-ai-links">
+            {["RAG 检索", "ISR 缓存", "Supabase RLS"].map((q) => (
+              <Link
+                key={q}
+                href={`/search?q=${encodeURIComponent(q)}`}
+                className="bento-ai-link"
+              >
+                {q}
+              </Link>
+            ))}
+          </div>
+          <div className="bento-ai-meta">
+            BGE-M3 混合检索 · DeepSeek 流式 · 引用可溯源
           </div>
         </article>
 

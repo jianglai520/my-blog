@@ -52,7 +52,7 @@ export default function HomeSearch() {
           type="search"
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          placeholder="搜索 Redis、Agent、面试复盘…"
+          placeholder="搜索文章，或直接输入一个问题…"
           className="min-w-0 flex-1 bg-transparent px-2.5 py-2.5 text-sm text-fg outline-none placeholder:text-fg-faint"
         />
         <kbd className="hidden shrink-0 rounded border border-ink-700 px-1.5 py-0.5 font-sans text-meta text-fg-faint sm:inline">
@@ -60,7 +60,7 @@ export default function HomeSearch() {
         </kbd>
       </div>
       <button type="submit" className="shrink-0">
-        搜索
+        问一下
       </button>
     </form>
   );
