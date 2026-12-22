@@ -12,6 +12,7 @@ export type SiteSettings = {
   author_name: string;
   intro: string;
   bio: string;
+  now: string;
   github: string;
   email: string;
   school: string;
@@ -27,6 +28,7 @@ const DEFAULTS: SiteSettings = {
   author_name: "江来",
   intro: "全栈学习者 & 生活记录者",
   bio: "你好，欢迎来到我的博客。这里记录技术实践、学习笔记与生活随想。",
+  now: "",
   github: "",
   email: "",
   school: "",
@@ -50,6 +52,7 @@ const readSiteSettings = unstable_cache(
       author_name: map.get("author_name") || DEFAULTS.author_name,
       intro: map.get("intro") || DEFAULTS.intro,
       bio: map.get("bio") || DEFAULTS.bio,
+      now: map.get("now") || "",
       github: map.get("github") || "",
       email: map.get("email") || "",
       school: map.get("school") || "",

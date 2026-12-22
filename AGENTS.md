@@ -99,6 +99,7 @@ node scripts/optimize-storage-images.mjs --apply   # 备份原图后覆盖压缩
 - **URL 输入只看 `.url()` 不够**：zod 的 `.url()` 底层是 WHATWG `new URL()`，`javascript:alert(1)` 也能通过。`coverImage` / `avatar_url` 这类要展示到前端的字段必须再加 `/^https?:\/\//i` refine；访客头像的 data URL 仍由 `avatarDataSchema` 单独限制 MIME 与长度
 - **博主评论**：`createComment` 仅在请求带 `-auth-token` cookie 时才调用 `requireAdmin()`，匿名评论不增加 Auth 请求；识别为博主后跳过 3 次/分钟限流、名称取站点设置、写入 `is_admin = true`。`comments.is_admin` 不授权给 `anon`
 - Storage 桶 `post-images` 有 MIME 白名单 + 20MB 单文件上限；上传失败必须给出明确提示
+- **首页「正在做」状态**：`site_settings.now`（后台「站点与简历 → 正在做（首页状态胶囊）」，最长 40 字，可留空）；首页优先显示 `正在做 {now}`，留空回退到第一个项目名，再回退简介。该项复用现有键值表，不加表/查询；保存设置后会 `revalidatePath("/")` 与 `/page/[page]`
 - 访客头像不走 Storage：客户端压成 96×96 WebP data URL 存 DB，服务端限制 `webp/png/jpeg` 且 ≤ 48k 字符，避免匿名 Storage 写入被刷
 - 依赖升级后必须跑 `npm audit`（官方 registry）并回归 lint/tsc/test/build
 - 服务端环境变量统一走 `lib/env.ts` 的 `getServerEnv()` / `getPublicEnv()`（缺失立即报错）；客户端仍直接读 `process.env.NEXT_PUBLIC_*`，**不要 import `lib/env.ts`**

@@ -44,6 +44,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
   const [authorName, setAuthorName] = useState(settings.author_name);
   const [intro, setIntro] = useState(settings.intro);
   const [bio, setBio] = useState(settings.bio);
+  const [now, setNow] = useState(settings.now);
   const [github, setGithub] = useState(settings.github);
   const [email, setEmail] = useState(settings.email);
   const [school, setSchool] = useState(settings.school);
@@ -228,6 +229,25 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
               className={inputCls}
             />
           </div>
+        </div>
+
+        <div>
+          <label htmlFor="set-now" className="mb-2 block text-xs font-medium text-fg-muted">
+            正在做（首页状态胶囊）
+          </label>
+          <input
+            id="set-now"
+            name="now"
+            type="text"
+            value={now}
+            onChange={(e) => setNow(e.target.value)}
+            maxLength={40}
+            placeholder="例如：Sweep-React-Agent"
+            className={inputCls}
+          />
+          <p className="mt-1 text-xs text-fg-faint">
+            首页显示为「正在做 …」；留空时自动回退到第一个项目名称。
+          </p>
         </div>
 
         <div>

@@ -120,9 +120,14 @@ export default async function HomeContent({ page }: { page: number }) {
   const TOPIC_LIMIT = 8;
   const visibleTags = tags.slice(0, TOPIC_LIMIT);
   const hiddenTags = tags.slice(TOPIC_LIMIT);
-  const statusText = featuredProject
-    ? `正在做 ${featuredProject.name}`
-    : settings.intro || "正在写代码与文字";
+  const nowText = settings.now.trim();
+  const statusText = nowText
+    ? nowText.startsWith("正在")
+      ? nowText
+      : `正在做 ${nowText}`
+    : featuredProject
+      ? `正在做 ${featuredProject.name}`
+      : settings.intro || "正在写代码与文字";
 
   return (
     <div className="bento-page">

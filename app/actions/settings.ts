@@ -28,6 +28,7 @@ export async function updateSiteSettings(
     author_name: String(formData.get("author_name") || ""),
     intro: String(formData.get("intro") || ""),
     bio: String(formData.get("bio") || ""),
+    now: String(formData.get("now") || ""),
     github: String(formData.get("github") || ""),
     email: String(formData.get("email") || ""),
     school: String(formData.get("school") || ""),
@@ -59,6 +60,7 @@ export async function updateSiteSettings(
   }
 
   revalidatePath("/");
+  revalidatePath("/page/[page]", "page");
   revalidatePath("/about");
   revalidatePath("/admin");
   updateTag("site");

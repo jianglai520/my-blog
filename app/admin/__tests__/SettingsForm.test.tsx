@@ -12,6 +12,7 @@ const baseSettings: SiteSettings = {
   author_name: "江来",
   intro: "全栈学习者",
   bio: "介绍文本",
+  now: "",
   github: "",
   email: "",
   school: "",

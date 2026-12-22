@@ -41,6 +41,8 @@ async function writeProjects(
 }
 
 function revalidateProjects() {
+  revalidatePath("/");
+  revalidatePath("/page/[page]", "page");
   revalidatePath("/projects");
   // 项目详情页是动态段，用 page 类型整体失效，避免 1 天 ISR 内看到旧内容
   revalidatePath("/projects/[slug]", "page");

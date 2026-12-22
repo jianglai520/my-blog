@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getSiteSettings } from "@/lib/site";
 import { getVisitStats } from "@/lib/visits";
+import SiteUptime from "./SiteUptime";
 
 export default async function SiteFooter() {
   const [settings, visits] = await Promise.all([
@@ -17,6 +18,7 @@ export default async function SiteFooter() {
           </span>
           {settings.icp && <span>{settings.icp}</span>}
           <span className="font-mono tabular-nums">访客 {visits.totalUv}</span>
+          <SiteUptime />
         </div>
         <nav
           className="flex flex-wrap items-center gap-x-5 gap-y-2"
