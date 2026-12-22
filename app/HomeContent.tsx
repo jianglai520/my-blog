@@ -260,17 +260,6 @@ export default async function HomeContent({ page }: { page: number }) {
           </span>
           <h2>今天想问博客什么？</h2>
           <HomeSearch />
-          <div className="bento-ai-links">
-            {["RAG 检索", "ISR 缓存", "Supabase RLS"].map((q) => (
-              <Link
-                key={q}
-                href={`/search?q=${encodeURIComponent(q)}`}
-                className="bento-ai-link"
-              >
-                {q}
-              </Link>
-            ))}
-          </div>
           <div className="bento-ai-meta">
             BGE-M3 混合检索 · DeepSeek 流式 · 引用可溯源
           </div>
