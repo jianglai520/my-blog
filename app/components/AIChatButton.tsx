@@ -232,7 +232,7 @@ export default function AIChatButton({ identifier }: { identifier: string }) {
             type="button"
             onClick={ask}
             disabled={loading || !question.trim()}
-            className="rounded-lg bg-gradient-to-r from-brand-600 to-brand-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:from-brand-500 hover:to-glow-400 disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-lg bg-gradient-to-r from-brand-600 to-brand-500 px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {loading ? "思考中…" : "提问"}
           </button>

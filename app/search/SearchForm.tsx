@@ -32,7 +32,7 @@ export default function SearchForm({ initial }: { initial: string }) {
       />
       <button
         type="submit"
-        className="flex-shrink-0 rounded-lg bg-gradient-to-r from-brand-600 to-brand-500 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:from-brand-500 hover:to-glow-400"
+        className="flex-shrink-0 rounded-lg bg-gradient-to-r from-brand-600 to-brand-500 px-4 py-1.5 text-sm font-medium text-white transition-opacity hover:opacity-90"
       >
         搜索
       </button>

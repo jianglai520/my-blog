@@ -54,7 +54,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loginPending}
-            className="w-full rounded-lg bg-gradient-to-r from-brand-600 to-brand-500 py-3 font-medium text-white transition-colors hover:from-brand-500 hover:to-glow-400 disabled:bg-ink-600"
+            className="w-full rounded-lg bg-gradient-to-r from-brand-600 to-brand-500 py-3 font-medium text-white transition-opacity hover:opacity-90 disabled:bg-ink-600"
           >
             {loginPending ? "登录中..." : "登录"}
           </button>

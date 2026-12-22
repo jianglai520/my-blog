@@ -25,7 +25,7 @@ export default function Error({
       </p>
       <button
         onClick={() => reset()}
-        className="mt-8 rounded-lg bg-gradient-to-r from-brand-600 to-brand-500 px-6 py-2.5 font-medium text-white transition-colors hover:from-brand-500 hover:to-glow-400"
+        className="mt-8 rounded-lg bg-gradient-to-r from-brand-600 to-brand-500 px-6 py-2.5 font-medium text-white transition-opacity hover:opacity-90"
       >
         重试
       </button>

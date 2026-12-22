@@ -81,7 +81,7 @@ export default function CommentForm({
         className={`rounded-lg px-6 py-3 font-medium text-white transition-colors ${
           pending
             ? "cursor-not-allowed bg-ink-600"
-            : "bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-glow-400"
+            : "bg-gradient-to-r from-brand-600 to-brand-500 hover:opacity-90"
         }`}
       >
         {pending ? "提交中..." : "发布评论"}

@@ -3,26 +3,26 @@
 
 /* ============================================================
    设计系统：jianglai520.com — Bento Studio（方案 D：Bento 创意名片风）
-   克制实色 + 1px 细线 + 无衬线 UI + 宋体大标题 + 等宽元信息
+   克制实色 + 1px 细线 + 全站思源宋体（Noto Serif SC）+ 等宽元信息
    浅色为暖白画布，深色为墨黑画布；@theme 定义浅色基准，深色在 :root[data-theme="dark"] 覆盖
    ============================================================ */
 
 @theme {
-  /* 品牌色 —— 墨黑单色（浅色基准） */
-  --color-brand-50: #f7f7f5;
-  --color-brand-100: #efeee9;
-  --color-brand-200: #e5e4de;
-  --color-brand-300: #57564f;
-  --color-brand-400: #141413;
-  --color-brand-500: #141413;
-  --color-brand-600: #0c0c0b;
-  --color-brand-700: #141413;
-  --color-brand-800: #0c0c0b;
-  --color-brand-900: #000000;
+  /* 品牌色 —— 墨绿（Moss，方案 D 可选强调色） */
+  --color-brand-50: #f0f7f4;
+  --color-brand-100: #e6f2ee;
+  --color-brand-200: #cfe7df;
+  --color-brand-300: #14503f;
+  --color-brand-400: #185c49;
+  --color-brand-500: #185c49;
+  --color-brand-600: #124a3a;
+  --color-brand-700: #0e3d30;
+  --color-brand-800: #0a3026;
+  --color-brand-900: #07251d;
 
-  /* 第二色（强调圆点 / 渐变辅色，默认单色） */
-  --color-glow-400: #141413;
-  --color-glow-500: #141413;
+  /* 第二色（墨绿渐变辅色） */
+  --color-glow-400: #14503f;
+  --color-glow-500: #124a3a;
 
   /* 画布与表面（暖白 #f6f6f3） */
   --color-ink-950: #f6f6f3;
@@ -36,11 +36,11 @@
   --color-fg-muted: #57564f;
   --color-fg-faint: #6b6a62;
 
-  /* 强调色语义 token（方案 D） */
-  --color-accent: #141413;
+  /* 强调色语义 token（方案 D · Moss 墨绿） */
+  --color-accent: #185c49;
   --color-accent-fg: #ffffff;
-  --color-accent-soft: #efeee9;
-  --color-accent-text: #141413;
+  --color-accent-soft: #e6f2ee;
+  --color-accent-text: #14503f;
   --color-accent-dot: #157347;
   --color-surface-inverse: #141413;
   --color-fg-inverse: #fafaf8;
@@ -49,13 +49,13 @@
   --shadow-glow: 0 8px 24px -16px rgba(20, 20, 19, 0.12);
   --shadow-glow-lg: 0 18px 48px -18px rgba(20, 20, 19, 0.24);
 
-  /* 字体：UI/正文无衬线 Inter + Noto Sans SC；大标题宋体；元信息等宽 */
-  --font-sans: "Inter", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
-  --font-display: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  /* 字体：全站统一思源宋体（Noto Serif SC），仅代码/元信息使用等宽 */
+  --font-sans: "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif;
+  --font-display: "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif;
+  --font-serif: "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif;
+  --font-brush: "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas,
     "Liberation Mono", monospace;
-  --font-brush: "Ma Shan Zheng", "Noto Sans SC", cursive;
-  --font-serif: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
 
   /* 前台元信息小字号：统一 12px */
   --text-meta: 0.75rem;
@@ -87,10 +87,16 @@ html {
   --bg-dots: rgba(20, 20, 19, 0.055);
   --card-shadow: 0 1px 2px rgba(20, 20, 19, 0.03), 0 8px 24px -16px rgba(20, 20, 19, 0.12);
   --card-shadow-hover: 0 12px 30px -18px rgba(20, 20, 19, 0.2);
+  --color-inverse-border: transparent;
 }
 
-h1,
-h2 {
+h1 {
+  font-family: var(--font-serif);
+}
+
+/* 全站统一思源宋体（Noto Serif SC），仅代码/元信息使用等宽 */
+.markdown-body h1,
+.markdown-body h2 {
   font-family: var(--font-serif);
 }
 
@@ -644,40 +650,41 @@ body::after {
   --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 28px -20px rgba(0, 0, 0, 0.8);
   --card-shadow-hover: 0 24px 60px -20px rgba(0, 0, 0, 0.78);
 
-  --color-ink-950: #0c0c0b;
-  --color-ink-900: #141413;
-  --color-ink-800: #1c1c1a;
-  --color-ink-700: #262522;
-  --color-ink-600: #373631;
+  --color-ink-950: #111211;
+  --color-ink-900: #181a18;
+  --color-ink-800: #202320;
+  --color-ink-700: #2d312d;
+  --color-ink-600: #404640;
 
-  --color-fg: #f1f0eb;
-  --color-fg-muted: #a6a49b;
-  --color-fg-faint: #8b897f;
+  --color-fg: #eef1ec;
+  --color-fg-muted: #a6aca3;
+  --color-fg-faint: #858c83;
 
-  --color-brand-50: #f4f4f1;
-  --color-brand-100: #e5e4de;
-  --color-brand-200: #c9c7bf;
-  --color-brand-300: #f1f0eb;
-  --color-brand-400: #e0dfd8;
-  --color-brand-500: #3a3a35;
-  --color-brand-600: #2f2f2b;
-  --color-brand-700: #262522;
-  --color-brand-800: #1c1c1a;
-  --color-brand-900: #141413;
+  --color-brand-50: #f4f7f4;
+  --color-brand-100: #e3ece6;
+  --color-brand-200: #c7dccf;
+  --color-brand-300: #96c9ae;
+  --color-brand-400: #7bb89c;
+  --color-brand-500: #35705a;
+  --color-brand-600: #2c5e4c;
+  --color-brand-700: #254c3f;
+  --color-brand-800: #1d3c33;
+  --color-brand-900: #162a24;
 
-  --color-glow-400: #d6d4cd;
-  --color-glow-500: #262522;
+  --color-glow-400: #96c9ae;
+  --color-glow-500: #2c5e4c;
 
-  --color-accent: #f1f0eb;
-  --color-accent-fg: #141413;
-  --color-accent-soft: #22221e;
-  --color-accent-text: #f1f0eb;
-  --color-accent-dot: #34d399;
-  --color-surface-inverse: #f4f4f1;
-  --color-fg-inverse: #141413;
+  --color-accent: #2e6b55;
+  --color-accent-fg: #f2f7f2;
+  --color-accent-soft: #1b2b24;
+  --color-accent-text: #9fd0b5;
+  --color-accent-dot: #63c79c;
+  --color-surface-inverse: #1c2a23;
+  --color-fg-inverse: #e9f0ea;
+  --color-inverse-border: #2f4a3d;
 
-  --shadow-glow: 0 12px 28px -20px rgba(0, 0, 0, 0.8);
-  --shadow-glow-lg: 0 24px 60px -20px rgba(0, 0, 0, 0.78);
+  --shadow-glow: 0 12px 28px -20px rgba(0, 0, 0, 0.65);
+  --shadow-glow-lg: 0 24px 60px -20px rgba(0, 0, 0, 0.7);
 }
 
 /* 浅色：Markdown 正文基础文字改深色（prose-invert 默认白字，浅色模式下必须覆盖） */
@@ -1102,10 +1109,10 @@ body:has(.admin-shell)::after {
 }
 .bento-profile-name {
   margin: 0;
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: clamp(26px, 2.5vw, 32px);
-  line-height: 1.2;
-  letter-spacing: -0.015em;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
   font-weight: 700;
 }
 .bento-profile-handle {
@@ -1222,10 +1229,10 @@ body:has(.admin-shell)::after {
 }
 .bento-featured-title {
   margin: 14px 0 0;
-  font-family: var(--font-serif);
-  font-size: clamp(24px, 2.5vw, 31px);
+  font-family: var(--font-sans);
+  font-size: clamp(23px, 2.3vw, 28px);
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.34;
   letter-spacing: -0.02em;
   transition: color 0.16s ease;
 }
@@ -1281,7 +1288,7 @@ body:has(.admin-shell)::after {
   padding: 20px 22px;
   background: var(--color-surface-inverse);
   color: var(--color-fg-inverse);
-  border-color: transparent;
+  border-color: var(--color-inverse-border);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -1293,7 +1300,7 @@ body:has(.admin-shell)::after {
 .bento-card-ai h2 {
   margin: 6px 0 0;
   font-family: var(--font-sans);
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: -0.015em;
@@ -1359,8 +1366,8 @@ body:has(.admin-shell)::after {
   gap: 12px 16px;
 }
 .bento-stat-num {
-  font-family: var(--font-serif);
-  font-size: 28px;
+  font-family: var(--font-sans);
+  font-size: 26px;
   font-weight: 700;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -1450,7 +1457,7 @@ body:has(.admin-shell)::after {
 .bento-card-head h2 {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.015em;
 }
@@ -1607,8 +1614,8 @@ body:has(.admin-shell)::after {
 }
 .bento-section-title {
   margin: 4px 0 0;
-  font-family: var(--font-serif);
-  font-size: 26px;
+  font-family: var(--font-sans);
+  font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -1661,7 +1668,7 @@ body:has(.admin-shell)::after {
 .bento-post-title {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 600;
   line-height: 1.42;
   letter-spacing: -0.015em;

@@ -10,7 +10,7 @@ import VisitTracker from "./components/VisitTracker";
 
 const SITE_URL = "https://jianglai520.com";
 const FONT_CSS_URL =
-  "https://fonts.googleapis.cn/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&family=JetBrains+Mono:wght@400;500;600&display=swap";
+  "https://fonts.googleapis.cn/css2?family=Noto+Serif+SC:wght@400;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap";
 
 /**
  * 字体 CSS 异步加载：等页面 load 之后再插入，避免外部字体请求拖住 load 事件。
