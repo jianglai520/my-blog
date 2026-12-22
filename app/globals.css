@@ -1337,16 +1337,20 @@ body:has(.admin-shell)::after {
   display: none;
 }
 .bento-card-ai .home-search-field {
-  background: var(--color-ink-900);
-  border-color: var(--color-ink-700);
+  background: var(--color-ink-800);
+  border-color: transparent;
   border-radius: 12px;
-  padding-left: 14px;
+  padding-left: 12px;
   padding-right: 6px;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  transition: background-color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
 .bento-card-ai .home-search-field:focus-within {
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 18%, transparent);
+  background: color-mix(in srgb, var(--color-ink-800) 72%, var(--color-ink-900));
+  border-color: transparent;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.07);
+}
+:root[data-theme="dark"] .bento-card-ai .home-search-field:focus-within {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
 }
 .bento-card-ai .home-search-field input {
   color: var(--color-fg);
