@@ -45,13 +45,11 @@ function BentoPostRow({ post }: { post: PostWithTags }) {
     post.excerpt || (post.content ? stripMarkdown(post.content).slice(0, 150) : "");
   const minutes =
     post.reading_minutes ?? (post.content ? readingMinutes(post.content) : null);
-  const firstTag = post.tags[0];
 
   return (
     <article className="bento-post-row">
       <div className="min-w-0">
         <div className="bento-post-meta">
-          {firstTag && <span className="bento-cat-tag">#{firstTag.name}</span>}
           <span>{formatDate(post.created_at)}</span>
           {minutes != null && (
             <span className="inline-flex items-center gap-1">
@@ -70,6 +68,19 @@ function BentoPostRow({ post }: { post: PostWithTags }) {
           </Link>
         </h3>
         <p className="bento-post-excerpt">{excerpt || "\u00a0"}</p>
+        {post.tags.length > 0 && (
+          <div className="bento-post-tags">
+            {post.tags.slice(0, 4).map((tag) => (
+              <Link
+                key={tag.slug}
+                href={`/tags/${tag.slug}`}
+                className="bento-post-tag relative z-10"
+              >
+                #{tag.name}
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
 
       {post.cover_image ? (
