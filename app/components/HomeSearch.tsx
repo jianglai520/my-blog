@@ -35,34 +35,31 @@ export default function HomeSearch() {
   return (
     <form
       role="search"
-      className="home-search flex w-full flex-wrap items-center gap-3 rounded-xl bg-ink-950 px-4 py-3 text-white shadow-lg sm:flex-nowrap sm:px-5"
+      className="home-search flex w-full items-center gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
     >
-      <label htmlFor="home-search" className="shrink-0 font-display text-base font-semibold sm:text-lg">
-        今天想读什么？
+      <label htmlFor="home-search" className="sr-only">
+        站内搜索
       </label>
-      <div className="home-search-field order-3 flex w-full min-w-0 items-center rounded-lg bg-white sm:order-none sm:w-auto sm:flex-1">
-        <Search className="ml-3 shrink-0 text-slate-500" size={17} aria-hidden="true" />
+      <div className="home-search-field flex min-w-0 flex-1 items-center border px-3">
+        <Search size={15} className="shrink-0 text-fg-faint" aria-hidden="true" />
         <input
           ref={inputRef}
           id="home-search"
           type="search"
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          placeholder="搜索 Redis、Agent、面试…"
-          className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-500"
+          placeholder="搜索 Redis、Agent、面试复盘…"
+          className="min-w-0 flex-1 bg-transparent px-2.5 py-2.5 text-sm text-fg outline-none placeholder:text-fg-faint"
         />
-        <kbd className="mr-3 hidden rounded border border-slate-300 px-1.5 py-0.5 font-sans text-meta text-slate-500 sm:inline">
-          Ctrl K
+        <kbd className="hidden shrink-0 rounded border border-ink-700 px-1.5 py-0.5 font-sans text-meta text-fg-faint sm:inline">
+          ⌘K
         </kbd>
       </div>
-      <button
-        type="submit"
-        className="shrink-0 rounded-lg bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-600"
-      >
+      <button type="submit" className="shrink-0">
         搜索
       </button>
     </form>

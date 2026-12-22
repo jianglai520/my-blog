@@ -10,7 +10,7 @@ import VisitTracker from "./components/VisitTracker";
 
 const SITE_URL = "https://jianglai520.com";
 const FONT_CSS_URL =
-  "https://fonts.googleapis.cn/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@400;600&family=Outfit:wght@400;600;700&family=JetBrains+Mono:wght@400;600&family=Ma+Shan+Zheng&display=swap";
+  "https://fonts.googleapis.cn/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&family=JetBrains+Mono:wght@400;500;600&display=swap";
 
 /**
  * 字体 CSS 异步加载：等页面 load 之后再插入，避免外部字体请求拖住 load 事件。
@@ -43,8 +43,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#eeeeee" },
-    { media: "(prefers-color-scheme: dark)", color: "#07110f" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f6f3" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c0c0b" },
   ],
   colorScheme: "light dark",
   width: "device-width",

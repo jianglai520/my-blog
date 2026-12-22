@@ -49,7 +49,7 @@ export default function MobileNav() {
         aria-expanded={open}
         aria-controls="mobile-nav-panel"
         onClick={() => setOpen((value) => !value)}
-        className="flex h-9 w-9 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-ink-700/50 hover:text-fg"
+        className="flex h-9 w-9 items-center justify-center rounded-[10px] text-fg-muted transition-colors hover:bg-ink-800 hover:text-fg"
       >
         {open ? <X size={18} /> : <Menu size={18} />}
       </button>
@@ -57,10 +57,10 @@ export default function MobileNav() {
       {open && (
         <div
           id="mobile-nav-panel"
-          className="fixed inset-x-0 top-16 z-40 max-h-[calc(100vh-4rem)] overflow-y-auto border-b border-ink-700/60 bg-ink-950/95 px-4 pb-6 pt-3 backdrop-blur-xl"
+          className="fixed inset-x-0 top-[60px] z-40 max-h-[calc(100vh-60px)] overflow-y-auto border-b border-ink-700 bg-ink-900/95 px-4 pb-6 pt-3 backdrop-blur-xl"
         >
           <div className="mb-3 flex items-center gap-2">
-            <div className="flex-1 [&_input]:w-full">
+            <div className="flex-1 [&_input]:w-full [&_input]:focus:w-full">
               <SearchBox />
             </div>
             <ThemeToggle />
@@ -72,7 +72,7 @@ export default function MobileNav() {
                 key={item.href}
                 href={item.href}
                 onClick={() => setOpen(false)}
-                className="rounded-lg px-3 py-2.5 text-sm text-fg-muted transition-colors hover:bg-ink-800 hover:text-fg"
+                className="rounded-lg px-3 py-2.5 text-sm font-medium text-fg-muted transition-colors hover:bg-ink-800 hover:text-fg"
               >
                 {item.label}
               </Link>

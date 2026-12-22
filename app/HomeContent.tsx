@@ -1,179 +1,508 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Clock, Eye, Pin } from "lucide-react";
+import {
+  ArrowRight,
+  Clock,
+  Eye,
+  FileText,
+  GitFork,
+  Mail,
+  Pin,
+  Sparkles,
+} from "lucide-react";
 import HomeSearch from "@/app/components/HomeSearch";
-import PostListItem from "@/app/components/PostListItem";
 import PageJump from "@/app/components/PageJump";
 import { getPublishedPosts, getSiteStats, getTags } from "@/lib/posts";
 import { getVisitStats } from "@/lib/visits";
+import { getSiteSettings } from "@/lib/site";
+import { parseProjects, projectSlug, splitTech } from "@/lib/projects";
+import { getLatestChangelog } from "@/lib/changelog";
+import { dateParts } from "@/app/logs/meta";
 import { formatDate, postHref, readingMinutes, stripMarkdown } from "@/lib/format";
+import type { PostWithTags } from "@/lib/posts";
 
 const PAGE_SIZE = 10;
 
+/** 从 GitHub 链接推导 @handle；失败回退站点名 */
+function githubHandle(url: string): string {
+  if (!url) return "jianglai520";
+  try {
+    const seg = new URL(url).pathname.split("/").filter(Boolean)[0];
+    return seg || "jianglai520";
+  } catch {
+    return "jianglai520";
+  }
+}
+
+function formatCount(value: number): string {
+  return value >= 1000 ? `${(value / 1000).toFixed(1)}k` : String(value);
+}
+
+/** 文章流行：干净编辑式排版，去卡片化 */
+function BentoPostRow({ post }: { post: PostWithTags }) {
+  const postUrl = postHref(post);
+  const excerpt =
+    post.excerpt || (post.content ? stripMarkdown(post.content).slice(0, 150) : "");
+  const minutes =
+    post.reading_minutes ?? (post.content ? readingMinutes(post.content) : null);
+  const firstTag = post.tags[0];
+
+  return (
+    <article className="bento-post-row">
+      <div className="min-w-0">
+        <div className="bento-post-meta">
+          {firstTag && <span className="bento-cat-tag">#{firstTag.name}</span>}
+          <span>{formatDate(post.created_at)}</span>
+          {minutes != null && (
+            <span className="inline-flex items-center gap-1">
+              <Clock size={12} aria-hidden="true" /> {minutes} min read
+            </span>
+          )}
+          {post.view_count != null && post.view_count > 0 && (
+            <span className="inline-flex items-center gap-1">
+              <Eye size={12} aria-hidden="true" /> {post.view_count} views
+            </span>
+          )}
+        </div>
+        <h3 className="bento-post-title">
+          <Link href={postUrl} className="after:absolute after:inset-0">
+            {post.title}
+          </Link>
+        </h3>
+        <p className="bento-post-excerpt">{excerpt || "\u00a0"}</p>
+      </div>
+
+      {post.cover_image ? (
+        <div className="bento-post-thumb">
+          <Image
+            src={post.cover_image}
+            alt=""
+            fill
+            sizes="(max-width: 680px) 0px, 128px"
+            className="object-cover"
+          />
+        </div>
+      ) : (
+        <div className="bento-post-thumb" aria-hidden="true">
+          {post.title.charAt(0)}
+        </div>
+      )}
+    </article>
+  );
+}
+
 /** 首页内容（`/` 与 `/page/N` 共用），保持静态 ISR 与路径分页。 */
 export default async function HomeContent({ page }: { page: number }) {
-  const [{ posts, total }, tags, stats, visits] = await Promise.all([
-    getPublishedPosts(page, PAGE_SIZE),
-    getTags(),
-    getSiteStats(),
-    getVisitStats(),
-  ]);
+  const [{ posts, total }, tags, stats, visits, settings, recentLogs] =
+    await Promise.all([
+      getPublishedPosts(page, PAGE_SIZE),
+      getTags(),
+      getSiteStats(),
+      getVisitStats(),
+      getSiteSettings(),
+      getLatestChangelog(3),
+    ]);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const featured = page === 1 ? posts[0] : undefined;
   const listPosts = featured ? posts.slice(1) : posts;
+  const projects = parseProjects(settings.projects);
+  const featuredProject = projects[0];
+  const handle = githubHandle(settings.github);
   const featuredExcerpt = featured
-    ? featured.excerpt || (featured.content ? stripMarkdown(featured.content).slice(0, 180) : "")
+    ? featured.excerpt ||
+      (featured.content ? stripMarkdown(featured.content).slice(0, 180) : "")
     : "";
   const featuredMinutes = featured
-    ? featured.reading_minutes ?? (featured.content ? readingMinutes(featured.content) : null)
+    ? featured.reading_minutes ??
+      (featured.content ? readingMinutes(featured.content) : null)
     : null;
+  const featuredTag = featured?.tags[0];
+  const TOPIC_LIMIT = 8;
+  const visibleTags = tags.slice(0, TOPIC_LIMIT);
+  const hiddenTags = tags.slice(TOPIC_LIMIT);
+  const statusText = featuredProject
+    ? `正在做 ${featuredProject.name}`
+    : settings.intro || "正在写代码与文字";
 
   return (
-    <section className="mx-auto max-w-4xl px-4 pb-16 pt-8 sm:pt-10">
+    <div className="bento-page">
       <h1 className="sr-only">jianglai520 博客</h1>
-      <HomeSearch />
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-fg-muted">
-        <span><strong className="mr-1 text-base text-fg">{stats.postCount}</strong>篇文章</span>
-        <span><strong className="mr-1 text-base text-fg">{stats.commentCount}</strong>条评论</span>
-        <span><strong className="mr-1 text-base text-fg">{stats.totalViews >= 1000 ? `${(stats.totalViews / 1000).toFixed(1)}k` : stats.totalViews}</strong>次浏览</span>
-        <span><strong className="mr-1 text-base text-fg">{visits.totalUv >= 1000 ? `${(visits.totalUv / 1000).toFixed(1)}k` : visits.totalUv}</strong>位访客</span>
-      </div>
 
-      {featured && (
-        <article className="glass group relative mt-6 overflow-hidden rounded-2xl">
-          <div className="grid sm:grid-cols-2">
-            <div className="relative aspect-[2/1] overflow-hidden sm:aspect-auto sm:min-h-64">
-              {featured.cover_image ? (
-                <Image
-                  src={featured.cover_image}
-                  alt={featured.title}
-                  fill
-                  sizes="(max-width: 640px) 100vw, 448px"
-                  priority
-                  className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                />
-              ) : (
-                <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-brand-500 to-glow-500 font-display text-6xl text-white">
-                  {featured.title.charAt(0)}
-                </div>
-              )}
-            </div>
-            <div className="flex flex-col justify-center p-6 sm:p-7">
-              <div className="flex items-center gap-2 text-xs font-semibold tracking-widest text-brand-700">
-                {featured.pinned && <Pin size={13} className="rotate-45" aria-hidden="true" />}
-                FEATURED · {featured.pinned ? "置顶文章" : "最新精选"}
-              </div>
-              <h2 className="mt-3 text-2xl font-bold leading-snug text-fg transition-colors group-hover:text-brand-600">
-                <Link href={postHref(featured)} className="after:absolute after:inset-0">
-                  {featured.title}
-                </Link>
-              </h2>
-              <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-fg-muted">
-                {featuredExcerpt}
-              </p>
-              <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-fg-faint">
-                <span>{formatDate(featured.created_at)}</span>
-                {featuredMinutes != null && (
-                  <span className="inline-flex items-center gap-1">
-                    <Clock size={13} aria-hidden="true" /> {featuredMinutes} 分钟
-                  </span>
-                )}
-                {featured.view_count != null && featured.view_count > 0 && (
-                  <span className="inline-flex items-center gap-1" aria-label="阅读数">
-                    <Eye size={13} aria-hidden="true" /> {featured.view_count}
-                  </span>
+      <section className="bento-grid" aria-label="个人主页概览">
+        {/* 1. Profile */}
+        <article className="bento-card bento-card-profile">
+          <div>
+            <div className="bento-profile-top">
+              <div className="bento-avatar">
+                {settings.avatar_url ? (
+                  <Image
+                    src={settings.avatar_url}
+                    alt={settings.author_name}
+                    width={64}
+                    height={64}
+                    className="h-full w-full object-cover"
+                    priority
+                  />
+                ) : (
+                  <span>{settings.author_name.charAt(0)}</span>
                 )}
               </div>
-              <span className="mt-5 inline-flex w-fit items-center gap-2 rounded-lg bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors group-hover:bg-brand-600">
-                开始阅读 <ArrowRight size={15} aria-hidden="true" />
+              <span className="bento-status" title={statusText}>
+                <span className="bento-status-dot" aria-hidden="true" />
+                {statusText}
               </span>
             </div>
+
+            <div className="mt-5">
+              <p className="bento-profile-name">你好，我是{settings.author_name}</p>
+              <div className="bento-profile-handle">
+                @{handle} · {settings.intro}
+              </div>
+              <p className="bento-profile-bio">{settings.bio}</p>
+            </div>
+          </div>
+
+          <div className="bento-profile-actions">
+            <a href="#writing" className="bento-btn-primary">
+              开始阅读 <ArrowRight size={14} aria-hidden="true" />
+            </a>
+            <Link href="/resume" className="bento-btn-ghost">
+              <FileText size={13} aria-hidden="true" /> 在线简历
+            </Link>
+            {settings.github ? (
+              <a
+                href={settings.github}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="bento-btn-ghost"
+              >
+                <GitFork size={13} aria-hidden="true" /> GitHub
+              </a>
+            ) : settings.email ? (
+              <a href={`mailto:${settings.email}`} className="bento-btn-ghost">
+                <Mail size={13} aria-hidden="true" /> 邮箱
+              </a>
+            ) : null}
           </div>
         </article>
-      )}
 
-      {tags.length > 0 && (
-        <section className="mt-8" aria-labelledby="topics-heading">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 id="topics-heading" className="page-heading flex items-center gap-3 font-display text-xl font-semibold text-fg">
-              <span className="h-5 w-1 rounded bg-gradient-to-b from-glow-400 to-brand-500" />
-              按主题探索
-            </h2>
-            {tags.length > 6 && <span className="text-xs text-fg-faint">共 {tags.length} 个主题</span>}
+        {/* 2. Featured */}
+        {featured && (
+          <article
+            className="bento-card bento-card-featured bento-card-interactive"
+            aria-label={`阅读精选文章：${featured.title}`}
+          >
+            <Link
+              href={postHref(featured)}
+              className="absolute inset-0 z-10"
+              aria-label={featured.title}
+            />
+            <div className="flex items-center justify-between gap-2.5">
+              <span className="bento-pin-badge">
+                <Pin size={12} className="rotate-45" aria-hidden="true" />
+                {featured.pinned ? "置顶精选" : "最新精选"}
+              </span>
+              <span className="bento-eyebrow">
+                {featuredTag ? `#${featuredTag.name}` : "Writing"} ·{" "}
+                {new Date(featured.created_at).getFullYear()}
+              </span>
+            </div>
+
+            <div className="bento-featured-inner">
+              <div className="min-w-0">
+                <h2 className="bento-featured-title">{featured.title}</h2>
+                <p className="bento-featured-excerpt">{featuredExcerpt}</p>
+              </div>
+              <div className="bento-featured-art">
+                {featured.cover_image ? (
+                  <Image
+                    src={featured.cover_image}
+                    alt=""
+                    fill
+                    sizes="(max-width: 680px) 100vw, 320px"
+                    priority
+                    className="object-cover"
+                  />
+                ) : (
+                  <span className="font-serif text-6xl font-bold text-fg-faint">
+                    {featured.title.charAt(0)}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="bento-featured-footer">
+              <div className="bento-meta">
+                <span>FEATURED</span>
+                <span>{formatDate(featured.created_at)}</span>
+                {featuredMinutes != null && <span>{featuredMinutes} min read</span>}
+                {featured.view_count != null && featured.view_count > 0 && (
+                  <span>{featured.view_count.toLocaleString()} views</span>
+                )}
+              </div>
+              <span className="bento-read-link">
+                阅读全文 <ArrowRight size={14} aria-hidden="true" />
+              </span>
+            </div>
+          </article>
+        )}
+
+        {/* 3. Ask AI / Search (inverse) */}
+        <article className="bento-card bento-card-ai">
+          <div>
+            <span className="bento-eyebrow">
+              <Sparkles size={12} aria-hidden="true" />
+              RAG 知识库 · 混合检索
+            </span>
+            <h2>向博客的 {total} 篇文章提问</h2>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {tags.slice(0, 6).map((tag) => (
+          <HomeSearch />
+          <div className="bento-ai-chips">
+            <span className="bento-ai-chip">BGE-M3 + pgvector</span>
+            <span className="bento-ai-chip">DeepSeek 流式</span>
+            <span className="bento-ai-chip">引用原文溯源</span>
+          </div>
+        </article>
+
+        {/* 4. Stats */}
+        <article className="bento-card bento-card-stats">
+          <div className="bento-card-head">
+            <span className="bento-eyebrow">Site Pulse</span>
+            <span className="font-mono text-[11px] text-accent-dot">● 运行中</span>
+          </div>
+          <div className="bento-stats-grid">
+            <div>
+              <div className="bento-stat-num">{stats.postCount}</div>
+              <div className="bento-stat-label">已发布文章</div>
+            </div>
+            <div>
+              <div className="bento-stat-num">{projects.length}</div>
+              <div className="bento-stat-label">个人项目</div>
+            </div>
+            <div>
+              <div className="bento-stat-num">{formatCount(stats.totalViews)}</div>
+              <div className="bento-stat-label">累计阅读</div>
+            </div>
+            <div>
+              <div className="bento-stat-num">{formatCount(visits.totalUv)}</div>
+              <div className="bento-stat-label">独立访客</div>
+            </div>
+          </div>
+          <div className="bento-stats-foot">
+            <span>
+              {featured ? `更新于 ${formatDate(featured.created_at)}` : "持续更新中"}
+            </span>
+            <svg
+              className="bento-sparkline"
+              viewBox="0 0 96 24"
+              fill="none"
+              aria-hidden="true"
+            >
+              <polyline
+                points="2,20 14,17 26,18 38,12 50,14 62,8 74,10 86,4 94,6"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <circle cx="94" cy="6" r="2.5" fill="currentColor" />
+            </svg>
+          </div>
+        </article>
+
+        {/* 5. Recent logs */}
+        <article className="bento-card bento-card-now">
+          <div className="bento-card-head">
+            <span className="bento-eyebrow">Recent Logs</span>
+            <Link
+              href="/logs"
+              className="font-mono text-[11px] text-fg-faint transition-colors hover:text-fg"
+            >
+              /logs
+            </Link>
+          </div>
+          {recentLogs.length > 0 ? (
+            <ul className="bento-log-list">
+              {recentLogs.map((entry) => {
+                const { month, day } = dateParts(entry.date);
+                return (
+                  <li key={entry.sha}>
+                    <span className="line-clamp-2">{entry.message}</span>
+                    <span className="bento-log-date">
+                      {month}-{day} · {entry.type}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="text-xs leading-relaxed text-fg-faint">
+              更新日志暂不可用，可前往 <Link href="/logs" className="underline">/logs</Link> 查看。
+            </p>
+          )}
+        </article>
+
+        {/* 6. Projects */}
+        {projects.length > 0 && (
+          <article className="bento-card bento-card-projects" id="projects">
+            <div className="bento-card-head">
+              <div>
+                <span className="bento-eyebrow">Selected Work</span>
+                <h2>精选项目</h2>
+              </div>
               <Link
-                key={tag.slug}
-                href={`/tags/${tag.slug}`}
-                className="rounded-full border border-ink-600 bg-ink-800/40 px-3 py-1.5 text-xs text-fg-muted transition-colors hover:border-brand-500/50 hover:bg-brand-500/10 hover:text-brand-600"
+                href="/projects"
+                className="bento-btn-ghost bento-btn-sm"
               >
-                #{tag.name}<span className="ml-1 text-fg-faint">{tag.count}</span>
+                全部 {projects.length} 个 →
               </Link>
-            ))}
-            {tags.length > 6 && (
-              <details className="group relative">
-                <summary className="cursor-pointer list-none rounded-full border border-dashed border-ink-600 px-3 py-1.5 text-xs text-fg-muted transition-colors hover:border-brand-500/50 hover:text-brand-600">
-                  全部标签 +
-                </summary>
-                <div className="absolute left-0 z-20 mt-2 flex w-64 flex-wrap gap-2 rounded-xl border border-ink-600 bg-ink-900 p-3 shadow-xl">
-                  {tags.slice(6).map((tag) => (
-                    <Link
-                      key={tag.slug}
-                      href={`/tags/${tag.slug}`}
-                      className="rounded-full border border-ink-600 px-2.5 py-1 text-xs text-fg-muted hover:border-brand-500/50 hover:text-brand-600"
-                    >
-                      #{tag.name} {tag.count}
-                    </Link>
-                  ))}
+            </div>
+            <div className="bento-projects-inner">
+              {projects.slice(0, 2).map((project, index) => (
+                <Link
+                  key={`${project.name}-${index}`}
+                  href={`/projects/${projectSlug(project, index)}`}
+                  className="bento-project-tile"
+                >
+                  <div className="bento-project-top">
+                    <span className="bento-project-name">{project.name}</span>
+                    {project.year && (
+                      <span className="bento-project-year">{project.year}</span>
+                    )}
+                  </div>
+                  {project.description && (
+                    <p className="bento-project-desc">{project.description}</p>
+                  )}
+                  {project.tech && (
+                    <div className="bento-tech-row">
+                      {splitTech(project.tech)
+                        .slice(0, 3)
+                        .map((tech) => (
+                          <span key={tech} className="bento-tech-tag">
+                            {tech}
+                          </span>
+                        ))}
+                    </div>
+                  )}
+                </Link>
+              ))}
+            </div>
+          </article>
+        )}
+
+        {/* 7. Topics */}
+        {tags.length > 0 && (
+          <article className="bento-card bento-card-topics" id="topics">
+            <div>
+              <div className="bento-card-head">
+                <div>
+                  <span className="bento-eyebrow">Explore Topics</span>
+                  <h2>按主题筛选文章</h2>
                 </div>
-              </details>
-            )}
-          </div>
-        </section>
-      )}
-
-      <section className="mt-9" aria-labelledby="latest-heading">
-        <div className="mb-5 flex items-center justify-between">
-          <h2 id="latest-heading" className="page-heading flex items-center gap-3 font-display text-xl font-semibold text-fg">
-            <span className="h-5 w-1 rounded bg-gradient-to-b from-glow-400 to-brand-500" />
-            {page === 1 ? "最新发布" : `第 ${page} 页`}
-          </h2>
-          <span className="text-xs text-fg-faint">共 {total} 篇</span>
-        </div>
-
-        {listPosts.length === 0 ? (
-          <div className="rounded-2xl border border-ink-700/60 bg-ink-900/50 py-16 text-center">
-            <p className="text-lg text-fg-muted">这一页没有其他文章</p>
-            <p className="mt-2 text-sm text-fg-faint">可以从上方搜索或按主题查找</p>
-          </div>
-        ) : (
-          <div className="grid min-w-0 grid-cols-1 gap-3">
-            {listPosts.map((post) => <PostListItem key={post.id} post={post} />)}
-          </div>
+              </div>
+              <div className="bento-topic-pills">
+                {visibleTags.map((tag) => (
+                  <Link
+                    key={tag.slug}
+                    href={`/tags/${tag.slug}`}
+                    className="bento-topic-pill"
+                  >
+                    #{tag.name}
+                    <span className="bento-topic-count">{tag.count}</span>
+                  </Link>
+                ))}
+                {hiddenTags.length > 0 && (
+                  <details className="bento-topics-more">
+                    <summary className="bento-topic-pill cursor-pointer list-none">
+                      更多主题 +{hiddenTags.length}
+                    </summary>
+                    <div className="bento-topic-more-list">
+                      {hiddenTags.map((tag) => (
+                        <Link
+                          key={tag.slug}
+                          href={`/tags/${tag.slug}`}
+                          className="bento-topic-pill"
+                        >
+                          #{tag.name}
+                          <span className="bento-topic-count">{tag.count}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  </details>
+                )}
+              </div>
+            </div>
+            <div className="bento-stack-strip">
+              <span>当前架构</span>
+              <code>Next 16 · Supabase · ISR 24h</code>
+            </div>
+          </article>
         )}
       </section>
 
-      {totalPages > 1 && (
-        <nav className="mt-10 flex flex-wrap items-center justify-center gap-3 text-sm" aria-label="分页">
-          {page > 1 ? (
-            <Link href={page === 2 ? "/" : `/page/${page - 1}`} className="rounded-lg border border-ink-600 px-4 py-2 text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg">
-              ← 上一页
-            </Link>
-          ) : (
-            <span className="rounded-lg border border-ink-700/50 px-4 py-2 text-fg-faint">← 上一页</span>
-          )}
-          <span className="text-fg-faint">{page} / {totalPages}</span>
-          {page < totalPages ? (
-            <Link href={`/page/${page + 1}`} className="rounded-lg border border-ink-600 px-4 py-2 text-fg-muted transition-colors hover:border-brand-500/50 hover:text-fg">
-              下一页 →
-            </Link>
-          ) : (
-            <span className="rounded-lg border border-ink-700/50 px-4 py-2 text-fg-faint">下一页 →</span>
-          )}
-          <PageJump key={page} current={page} total={totalPages} hrefTemplate="/page/{page}" page1Href="/" />
-        </nav>
-      )}
-    </section>
+      {/* ===== 最新发布 ===== */}
+      <section className="bento-writing" id="writing" aria-labelledby="writingTitle">
+        <div className="bento-section-head">
+          <div>
+            <span className="bento-eyebrow">Writing</span>
+            <h2 className="bento-section-title" id="writingTitle">
+              {page === 1 ? "最新发布" : `第 ${page} 页`}
+            </h2>
+          </div>
+          <span className="bento-count-note">共 {total} 篇</span>
+        </div>
+
+        {listPosts.length === 0 ? (
+          <div className="py-16 text-center">
+            <p className="text-base text-fg-muted">这一页还没有文章</p>
+            <p className="mt-2 text-sm text-fg-faint">
+              可以从上方搜索或按主题查找
+            </p>
+          </div>
+        ) : (
+          <div className="bento-article-list">
+            {listPosts.map((post) => (
+              <BentoPostRow key={post.id} post={post} />
+            ))}
+          </div>
+        )}
+
+        {totalPages > 1 && (
+          <nav className="bento-pagination" aria-label="分页">
+            {page > 1 ? (
+              <Link
+                href={page === 2 ? "/" : `/page/${page - 1}`}
+                className="bento-btn-ghost"
+              >
+                ← 上一页
+              </Link>
+            ) : (
+              <span className="bento-btn-ghost pointer-events-none opacity-45">
+                ← 上一页
+              </span>
+            )}
+            <span className="bento-page-info">
+              {page} / {totalPages}
+            </span>
+            {page < totalPages ? (
+              <Link href={`/page/${page + 1}`} className="bento-btn-ghost">
+                下一页 →
+              </Link>
+            ) : (
+              <span className="bento-btn-ghost pointer-events-none opacity-45">
+                下一页 →
+              </span>
+            )}
+            <PageJump
+              key={page}
+              current={page}
+              total={totalPages}
+              hrefTemplate="/page/{page}"
+              page1Href="/"
+            />
+          </nav>
+        )}
+      </section>
+    </div>
   );
 }

@@ -4,7 +4,7 @@ A full-stack personal blog built with **Next.js 16 + React 19 + Supabase + Verce
 
 - 🌐 Live site: **https://jianglai520.com**
 - 📦 Repository: `git@github.com:jianglai520/my-blog.git`
-- 🎨 Visual style: teal glassmorphism (brand `#35bfab` + cyan `#1fc9e7`, adaptive light/dark, Tailwind CSS 4 design system); in light mode the teal brand palette is darkened to the `#0f6b5f` range so text keeps ≥ 4.5:1 contrast
+- 🎨 Visual style: **Scheme D · Bento Studio business-card style** (restrained solids + 1px hairlines + sans UI Inter/Noto Sans SC + serif display headings + mono meta; light warm-white `#f6f6f3` with ink accent `#141413`, dark ink `#0c0c0b` with light accent `#f1f0eb`, dot-grid background and paper-like cards; admin keeps its separate black-and-white workbench theme)
 
 > 📖 中文版：[README.zh-CN.md](./README.zh-CN.md)
 
@@ -65,7 +65,7 @@ npm run eval:rag  # RAG retrieval eval (Recall@5 / MRR / P95)
 
 | Feature | Description |
 |---------|-------------|
-| 📄 Homepage (Option B) | **Site-wide search** (`/` or Ctrl/Cmd+K to focus, submit to navigate) + **site stats** + **featured/pinned post** + popular topics (remaining tags collapsed) + **compact post list** (cover thumbnails, precomputed reading time, views, full-row links) + **path pagination** (prev/next + direct page jump); list queries fetch only a **500-char content snippet**; ISR and data caches remain **1 day** |
+| 📄 Homepage (Scheme D · Bento) | **Bento grid**: profile card (avatar / status / greeting / intro / start reading / resume / GitHub) + **8-col featured post** (pinned badge, ~332×249 cover, `FEATURED` meta) + inverse **AI search card** (real search form) + site pulse (posts / projects / views / visitors) + recent logs (single GitHub API request, 3 entries) + selected projects + topic pills (first 8, rest expanded via native `<details>`); below is an editorial **latest posts** stream (category tag, date, reading time, title/excerpt, 128px thumbnail) + **path pagination** (prev/next + direct page jump); list queries fetch only a **500-char content snippet**; ISR and data caches remain **1 day** |
 | 📖 Post detail | **ISR-cached and served from CDN**; semantic slug links (legacy numeric id compatible, 301 redirect); tags, **view count (once per visitor per day)**, **reading time**; reading progress bar + TOC (expanded on desktop, collapsed on mobile, reduced-motion aware); wide tables and code scroll locally without overflowing the mobile page |
 | 📝 **Markdown body** | Headings / lists / **code highlighting (shiki light-dark themes, auto fallback for unlabeled blocks)** / tables / blockquotes / images; **LaTeX math via KaTeX (`$$...$$` block, `$...$` inline, single-line `$$...$$` normalized)**; professional typography; inline code rendered clean |
 | 🔍 **Image lightbox** | Click body images to zoom (click overlay / ✕ / Esc to close) |
@@ -456,7 +456,7 @@ The current version is an MVP with the following remaining items (see the optimi
 2. ~~**Content**: plain text only, no Markdown / rich text / code highlighting~~ ✅ **Resolved (Phase 1)**: Markdown rendering + TipTap editor + drafts/editing + image upload
 3. ~~**Features**: no tags, search, pagination, view counts, RSS~~ ✅ **Resolved (Phase 3)**: tags + search + pagination + views + RSS + archives + about + comment management
 4. ~~**Engineering**: no automated tests, CI, error monitoring, backup strategy~~ ✅ **Resolved (Phase 4)**: Vitest (77 cases) + Playwright E2E (9 cases) + GitHub Actions CI + Sentry + Vercel Analytics + backup & restore drill (see `BACKUP.md`)
-5. **Visual style**: the owner was dissatisfied with the frontend ("too amateur"); code block dual themes, image lightbox, reading progress, and TOC are shipped; the **visual direction is finalized as "teal glassmorphism"** (referencing lvyovo-wiki.tech), with the teal/cyan design system, `.glass` surfaces and adaptive themes; on 2026-12-07 the homepage adopted Option B (search + featured post + topics + compact list); projects are split into list + detail
+5. **Visual style**: the owner was dissatisfied with the frontend ("too amateur"); code block dual themes, image lightbox, reading progress, and TOC are shipped; the visual direction was changed on 2026-12-22 to **Scheme D · Bento Studio**: restrained solids, 1px hairlines, sans UI, serif display, mono meta, a Bento homepage grid (profile / featured / AI search / site pulse / recent logs / projects / topics) and an editorial article stream; it previously used teal glassmorphism (referencing lvyovo-wiki.tech); on 2026-12-07 the homepage had adopted Option B (search + featured post + topics + compact list); projects are split into list + detail
 6. **Image delivery**: Vercel Image Optimization is disabled (Hobby 5K/month quota exhausted); images are served at stored size from Supabase without responsive `srcset`. Size control relies on upload-time compression.
 7. **Dynamic routes**: `/search` is still rendered per request. `/tags/[slug]` and `/tags/[slug]/page/[n]` are now ISR (path-based pagination, prerendered at build) so crawler traffic hits the CDN instead of functions.
 8. **Mainland network**: some campus/ISP networks block specific Vercel anycast IPs; the domain may need an A record pointing to a reachable Vercel anycast (see the desktop network guide).

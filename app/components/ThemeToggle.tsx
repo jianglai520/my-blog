@@ -18,7 +18,7 @@ export default function ThemeToggle() {
   );
 
   if (!hydrated) {
-    return <span className="h-8 w-8" aria-hidden="true" />;
+    return <span className="h-9 w-9" aria-hidden="true" />;
   }
 
   const isDark = resolvedTheme === "dark";
@@ -29,9 +29,9 @@ export default function ThemeToggle() {
       aria-label={isDark ? "切换到浅色模式" : "切换到深色模式"}
       title={isDark ? "浅色模式" : "深色模式"}
       onClick={() => setTheme(isDark ? "light" : "dark")}
-      className="ml-1 flex h-8 w-8 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-ink-700/50 hover:text-fg"
+      className="flex h-9 w-9 items-center justify-center rounded-[10px] text-fg-muted transition-colors hover:bg-ink-800 hover:text-fg"
     >
-      {isDark ? <Sun size={16} /> : <Moon size={16} />}
+      {isDark ? <Sun size={15} /> : <Moon size={15} />}
     </button>
   );
 }

@@ -3,39 +3,40 @@ import SearchBox from "./SearchBox";
 import ThemeToggle from "./ThemeToggle";
 import MobileNav from "./MobileNav";
 
+const NAV = [
+  { href: "/", label: "首页" },
+  { href: "/archives", label: "归档" },
+  { href: "/projects", label: "项目" },
+  { href: "/skills", label: "技能" },
+  { href: "/guestbook", label: "留言" },
+  { href: "/about", label: "关于" },
+];
+
 export default function SiteHeader() {
   return (
-    <header className="site-header sticky top-0 z-40 border-b border-ink-700/60 bg-ink-950/60 backdrop-blur-xl">
-      <div className="gradient-top-line" />
-      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4">
-        <Link href="/" className="group flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-glow-500 font-display text-base font-bold text-white shadow-glow transition-transform group-hover:scale-105">
-            J
+    <header className="site-header sticky top-0 z-40 border-b border-ink-700/75 bg-ink-950/80 backdrop-blur-xl">
+      <div className="mx-auto flex h-[60px] max-w-[1120px] items-center justify-between gap-4 px-4 md:px-6">
+        <Link
+          href="/"
+          className="group inline-flex items-center gap-2.5 text-[15px] font-bold tracking-tight text-fg"
+        >
+          <span className="grid h-7 w-7 place-items-center rounded-lg bg-accent font-serif text-[15px] font-bold text-accent-fg transition-transform group-hover:scale-105">
+            江
           </span>
-          <span className="font-display text-lg font-semibold tracking-tight text-fg transition-colors group-hover:text-brand-300">
-            jianglai520
-          </span>
+          <span>jianglai520</span>
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="主导航">
-          <Link href="/" className="nav-link rounded-md px-3 py-2 text-sm text-fg-muted transition-colors hover:text-fg">
-            首页
-          </Link>
-          <Link href="/archives" className="nav-link rounded-md px-3 py-2 text-sm text-fg-muted transition-colors hover:text-fg">
-            归档
-          </Link>
-          <Link href="/projects" className="nav-link rounded-md px-3 py-2 text-sm text-fg-muted transition-colors hover:text-fg">
-            项目
-          </Link>
-          <Link href="/skills" className="nav-link rounded-md px-3 py-2 text-sm text-fg-muted transition-colors hover:text-fg">
-            技能
-          </Link>
-          <Link href="/guestbook" className="nav-link rounded-md px-3 py-2 text-sm text-fg-muted transition-colors hover:text-fg">
-            留言
-          </Link>
-          <Link href="/about" className="nav-link rounded-md px-3 py-2 text-sm text-fg-muted transition-colors hover:text-fg">
-            关于
-          </Link>
+          {NAV.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="rounded-lg px-3 py-1.5 text-[13.5px] font-medium text-fg-muted transition-colors hover:bg-ink-800 hover:text-fg"
+            >
+              {item.label}
+            </Link>
+          ))}
+          <span className="mx-1.5 h-4 w-px bg-ink-700" aria-hidden="true" />
           <SearchBox />
           <ThemeToggle />
         </nav>

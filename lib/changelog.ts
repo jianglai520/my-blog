@@ -121,3 +121,32 @@ export async function getSiteChangelog(): Promise<{
 }
 
 export const CHANGELOG_REPO_URL = `https://github.com/${REPO}`;
+
+/**
+ * 首页「Recent Logs」专用：只抓第一页少量提交（单次 GitHub API 请求，1 天缓存）。
+ * 不拉取全部提交历史，避免首页 ISR 重建时重复翻页消耗配额与 CPU。
+ */
+export async function getLatestChangelog(limit = 3): Promise<ChangelogEntry[]> {
+  try {
+    const perPage = Math.min(20, Math.max(limit + 3, 6));
+    const res = await fetch(`${API}?per_page=${perPage}&page=1`, {
+      headers: githubHeaders(),
+      next: { revalidate: REVALIDATE_SECONDS },
+    });
+    if (!res.ok) {
+      throw new Error(`GitHub API ${res.status}`);
+    }
+    const commits = (await res.json()) as GitHubCommit[];
+    return commits
+      .filter(
+        (commit) =>
+          !NOISE.test(commit.commit.message.split("\n")[0]?.trim() ?? ""),
+      )
+      .map(toEntry)
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .slice(0, limit);
+  } catch (error) {
+    logger.error("读取最新更新日志失败:", error);
+    return [];
+  }
+}
