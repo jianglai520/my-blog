@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Loader2, Search, Sparkles, X } from "lucide-react";
+import { Search, Sparkles, X } from "lucide-react";
 
 type Citation = {
   post_id: number;
@@ -15,11 +15,11 @@ function inline(text: string): ReactNode[] {
   const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
   return parts.map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
-      return <strong key={i}>{part.slice(2, -2)}</strong>;
+      return <strong key={i} className="font-semibold text-fg">{part.slice(2, -2)}</strong>;
     }
     if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
       return (
-        <code key={i} className="rounded bg-ink-800 px-1 text-[0.9em]">
+        <code key={i} className="rounded bg-ink-800 px-1.5 py-0.5 font-mono text-[0.88em] text-fg">
           {part.slice(1, -1)}
         </code>
       );
@@ -35,7 +35,7 @@ function renderAnswer(text: string): ReactNode[] {
   const flushList = () => {
     if (!list.length) return;
     nodes.push(
-      <ul key={nodes.length} className="my-1 list-disc space-y-0.5 pl-5">
+      <ul key={nodes.length} className="my-2 list-disc space-y-1 pl-5 marker:text-accent-text">
         {list.map((item, i) => (
           <li key={i}>{inline(item)}</li>
         ))}
@@ -48,7 +48,7 @@ function renderAnswer(text: string): ReactNode[] {
     if (/^#{1,4}\s+/.test(t)) {
       flushList();
       nodes.push(
-        <p key={nodes.length} className="mt-2 font-semibold text-fg">
+        <p key={nodes.length} className="mt-3 text-[15px] font-bold text-fg">
           {inline(t.replace(/^#{1,4}\s+/, ""))}
         </p>,
       );
@@ -248,77 +248,85 @@ export default function HomeSearch() {
 
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
           role="presentation"
           onClick={(event) => {
             if (event.target === event.currentTarget) closeDialog();
           }}
         >
+          <div className="rag-backdrop absolute inset-0" onClick={closeDialog} aria-hidden="true" />
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="home-ai-title"
-            className="flex max-h-[82vh] w-full max-w-xl flex-col rounded-2xl border border-ink-700 bg-ink-900 p-5 shadow-2xl"
+            className="rag-spot z-10"
           >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="flex items-center gap-1.5 font-mono text-meta uppercase tracking-[0.14em] text-fg-faint">
-                  <Sparkles size={12} aria-hidden="true" /> 博客 RAG 问答
-                </p>
-                <h2 id="home-ai-title" className="mt-1.5 text-base font-semibold leading-snug text-fg">
-                  {question}
-                </h2>
-              </div>
+            <div className="rag-spot-head">
+              <span className="rag-spot-icon" aria-hidden="true">
+                <Sparkles size={16} />
+              </span>
+              <h2 id="home-ai-title" className="rag-spot-q">
+                {question}
+              </h2>
               <button
                 ref={closeRef}
                 type="button"
                 onClick={closeDialog}
                 aria-label="关闭回答"
-                className="shrink-0 rounded-lg p-1.5 text-fg-faint transition-colors hover:bg-ink-800 hover:text-fg"
+                className="rag-close-orb"
               >
-                <X size={16} />
+                <X size={15} />
               </button>
             </div>
 
-            <div className="mt-4 min-h-[80px] flex-1 overflow-y-auto rounded-xl border border-ink-700 bg-ink-800/50 p-4 text-sm leading-relaxed text-fg-muted">
+            <div className="rag-spot-body">
               {error ? (
-                <p className="text-red-400">{error}</p>
+                <div className="rounded-xl border border-red-500/30 bg-red-500/5 px-4 py-3 text-sm text-red-400">
+                  {error}
+                </div>
               ) : loading && !answer ? (
-                <p className="flex items-center gap-2 text-fg-muted">
-                  <Loader2 size={15} className="animate-spin" aria-hidden="true" />
-                  正在检索站内文章并生成回答…
-                </p>
+                <div>
+                  <div className="flex items-center gap-2.5 text-sm text-fg-muted">
+                    <span className="flex items-center gap-1" aria-hidden="true">
+                      <span className="rag-dot" />
+                      <span className="rag-dot" />
+                      <span className="rag-dot" />
+                    </span>
+                    正在检索站内文章并整理回答…
+                  </div>
+                  <div className="mt-5 space-y-2.5" aria-hidden="true">
+                    <div className="h-3 w-11/12 animate-pulse rounded-full bg-ink-800" />
+                    <div className="h-3 w-full animate-pulse rounded-full bg-ink-800" />
+                    <div className="h-3 w-4/5 animate-pulse rounded-full bg-ink-800" />
+                  </div>
+                </div>
               ) : answer ? (
-                <div className="space-y-1.5">{renderAnswer(answer)}</div>
+                <div className="rag-answer space-y-2.5 text-[15px] leading-[1.85] text-fg-muted">
+                  {renderAnswer(answer)}
+                </div>
               ) : (
-                <p className="text-fg-faint">暂无回答</p>
+                <p className="text-sm text-fg-faint">暂无回答</p>
+              )}
+
+              {citations.length > 0 && (
+                <div className="rag-cites">
+                  {citations.map((c, index) => (
+                    <a key={c.post_id} href={c.href} className="cite-chip">
+                      <em>{String(index + 1).padStart(2, "0")}</em>
+                      <span className="truncate max-w-[15rem] sm:max-w-[21rem]">
+                        {c.title}
+                      </span>
+                      <em>{Math.round(c.similarity * 100)}%</em>
+                    </a>
+                  ))}
+                </div>
               )}
             </div>
 
-            {citations.length > 0 && (
-              <div className="mt-3 rounded-xl border border-ink-700 bg-ink-800/40 p-3">
-                <p className="mb-1.5 font-mono text-meta text-fg-faint">参考来源</p>
-                <ul className="space-y-1">
-                  {citations.map((c) => (
-                    <li key={c.post_id}>
-                      <a
-                        href={c.href}
-                        className="flex items-center justify-between gap-3 text-sm text-brand-300 transition-colors hover:text-brand-400 hover:underline"
-                      >
-                        <span className="truncate">{c.title}</span>
-                        <span className="shrink-0 font-mono text-meta text-fg-faint">
-                          {Math.round(c.similarity * 100)}%
-                        </span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            <p className="mt-3 text-meta leading-relaxed text-fg-faint">
-              回答基于站内文章检索生成，内容会发送给 AI 服务；引用来源可点击核对原文。每分钟最多提问 3 次，每天最多 20 次。
-            </p>
+            <div className="rag-spot-foot">
+              <span>回答基于站内文章 · 可核对原文</span>
+              <span>3 次/分钟 · 20 次/天</span>
+            </div>
           </div>
         </div>
       )}

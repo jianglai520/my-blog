@@ -1868,3 +1868,147 @@ body:has(.admin-shell)::after {
 }
 .rag-dot:nth-child(2) { animation-delay: 0.15s; }
 .rag-dot:nth-child(3) { animation-delay: 0.3s; }
+
+
+/* ================= 首页 RAG 弹窗 · 方案 B Spotlight 浮层 ================= */
+.rag-backdrop {
+  background: rgba(8, 10, 9, 0.42);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+:root[data-theme="dark"] .rag-backdrop {
+  background: rgba(0, 0, 0, 0.58);
+}
+.rag-spot {
+  position: relative;
+  width: min(660px, 100%);
+  border-radius: 28px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-ink-900) 88%, transparent);
+  backdrop-filter: blur(26px) saturate(1.15);
+  -webkit-backdrop-filter: blur(26px) saturate(1.15);
+  box-shadow: 0 28px 80px -24px rgba(20, 20, 19, 0.32), 0 4px 16px rgba(20, 20, 19, 0.08);
+  animation: rag-dialog-in 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+:root[data-theme="dark"] .rag-spot {
+  box-shadow: 0 28px 80px -18px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+.rag-spot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-accent) 10%, transparent),
+    transparent 34%
+  );
+}
+.rag-spot-head {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 22px 22px 14px;
+}
+.rag-spot-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+}
+.rag-spot-q {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--color-fg);
+}
+.rag-close-orb {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: 0;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--color-ink-800) 75%, transparent);
+  color: var(--color-fg-muted);
+  transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+.rag-close-orb:hover {
+  color: var(--color-fg);
+  transform: scale(1.06);
+  background: var(--color-ink-800);
+}
+.rag-spot-body {
+  position: relative;
+  padding: 2px 22px 18px 70px;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.rag-spot-foot {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 22px;
+  background: color-mix(in srgb, var(--color-ink-800) 55%, transparent);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--color-fg-faint);
+}
+.rag-cites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.cite-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 9999px;
+  font-size: 12px;
+  color: var(--color-fg-muted);
+  background: var(--color-accent-soft);
+  transition: color 0.16s ease, border-color 0.16s ease;
+  border: 1px solid transparent;
+}
+.cite-chip:hover {
+  color: var(--color-accent-text);
+  border-color: var(--color-accent);
+}
+.cite-chip em {
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  opacity: 0.72;
+}
+@media (max-width: 640px) {
+  .rag-spot-head {
+    padding: 18px 18px 12px;
+  }
+  .rag-spot-q {
+    font-size: 16px;
+  }
+  .rag-spot-body {
+    padding: 2px 18px 16px;
+    max-height: 55vh;
+  }
+  .rag-spot-foot {
+    padding: 10px 18px;
+  }
+}
