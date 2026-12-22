@@ -14,8 +14,9 @@ export const dynamic = "force-dynamic";
  * 站内 AI 问答（RAG + 混合检索 + 流式输出）
  *
  * 流程：
- *   ① 数据库限流（IP 哈希，3 次/分）
- *   ② 问题向量化
+ *   ① 参数校验
+ *   ② 数据库限流（IP 哈希）：所有请求 3 次/分；首页全站问答（无 identifier）额外 20 次/天
+ *   ③ 问题向量化
  *   ③ 混合检索：向量 Top8 + 关键词 Top8 → 融合排序 → Top5（单篇最多 2 段）
  *   ④ 组装上下文：当前阅读文章优先 + 检索片段，作为不可信资料
  *   ⑤ DeepSeek 流式生成，SSE 先发 citations 再发 delta
@@ -28,6 +29,7 @@ export const dynamic = "force-dynamic";
 
 const RATE_LIMIT_MAX = 3;
 const RATE_LIMIT_WINDOW_SECONDS = 60;
+const HOME_DAILY_LIMIT = 20;
 const MAX_ANSWER_TOKENS = 800;
 const CURRENT_POST_MAX_CHARS = 6000;
 const MAX_CONTEXT_CHARS = 12000;
@@ -71,7 +73,23 @@ function sanitize(text: string): string {
 }
 
 export async function POST(req: Request) {
-  // ---------- ① IP 限流（数据库计数，多实例有效） ----------
+  // ---------- ① 参数校验 ----------
+  let body: { identifier?: string; question?: string };
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "请求格式不合法" }, { status: 400 });
+  }
+  const question = String(body.question ?? "").trim();
+  const identifier = String(body.identifier ?? "").trim();
+  if (!question) {
+    return NextResponse.json({ error: "参数不合法" }, { status: 400 });
+  }
+  if (question.length > 500) {
+    return NextResponse.json({ error: "问题太长了，请精简到 500 字以内" }, { status: 400 });
+  }
+
+  // ---------- ② IP 限流（数据库计数，多实例有效） ----------
   const ipHash = hashIp(getClientIp(await headers()));
   const allowed = await checkRateLimit(
     "ai",
@@ -90,20 +108,23 @@ export async function POST(req: Request) {
     );
   }
 
-  // ---------- ② 参数校验 ----------
-  let body: { identifier?: string; question?: string };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "请求格式不合法" }, { status: 400 });
-  }
-  const question = String(body.question ?? "").trim();
-  const identifier = String(body.identifier ?? "").trim();
-  if (!question) {
-    return NextResponse.json({ error: "参数不合法" }, { status: 400 });
-  }
-  if (question.length > 500) {
-    return NextResponse.json({ error: "问题太长了，请精简到 500 字以内" }, { status: 400 });
+  // 首页全站问答（不带 identifier）额外每日上限：防止公开入口被反复提问消耗 AI 成本
+  if (!identifier) {
+    const dailyAllowed = await checkRateLimit(
+      "ai-home",
+      ipHash,
+      HOME_DAILY_LIMIT,
+      86_400,
+    ).catch((error) => {
+      logger.error("首页 AI 每日限流检查失败:", error);
+      return true;
+    });
+    if (!dailyAllowed) {
+      return NextResponse.json(
+        { error: `首页提问每天最多 ${HOME_DAILY_LIMIT} 次，请明天再试；也可以使用站内搜索` },
+        { status: 429 },
+      );
+    }
   }
 
   // ---------- ③ 当前文章上下文（解决“这篇文章”类代词问题） ----------

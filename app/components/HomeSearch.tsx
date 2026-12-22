@@ -317,7 +317,7 @@ export default function HomeSearch() {
             )}
 
             <p className="mt-3 text-meta leading-relaxed text-fg-faint">
-              回答基于站内文章检索生成，内容会发送给 AI 服务；引用来源可点击核对原文。每分钟最多提问 3 次。
+              回答基于站内文章检索生成，内容会发送给 AI 服务；引用来源可点击核对原文。每分钟最多提问 3 次，每天最多 20 次。
             </p>
           </div>
         </div>
