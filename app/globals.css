@@ -1357,6 +1357,12 @@ body:has(.admin-shell)::after {
   font-size: 14px;
   padding: 9px 0;
 }
+/* 覆盖全局 :focus-visible 的 2px 绿色 outline（外层容器已有中性底色/阴影反馈） */
+.bento-card-ai .home-search-field input:focus,
+.bento-card-ai .home-search-field input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
 .bento-card-ai .home-search-field input::placeholder {
   color: var(--color-fg-faint);
 }

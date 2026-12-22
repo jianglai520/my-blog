@@ -28,7 +28,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **分页优先用路径参数**（`/page/N`、`/tags/[slug]/page/N`、`/guestbook/page/N`）；不要让页面读取 `searchParams`，否则会失去静态化与预取，爬虫访问会直接消耗函数 CPU
 - **外部字体 CSS 不得阻塞渲染**：等页面 `load` 后再异步注入（`media="print"` → `onload` 切 `all`），不要把 Google Fonts 的 `<link rel="stylesheet">` 直接放 `<head>`
 - **首页（方案 D · Bento 名片风）**：`app/HomeContent.tsx` 为 Bento 网格（个人名片 4 列 + 精选 8 列 / 极简大搜索卡 / Site Pulse / Recent Logs / 精选项目 / 主题前 8 + `<details>` 其余），下方为编辑式「最新发布」文章流（`BentoPostRow`，每篇最多 4 个标签 pill）与路径分页；首页与 `/page/N` 保持 ISR 86400。
-- **搜索高亮与标签**：关键词用 `.search-highlight`（透明底 + `accent-text` 700 粗体 + 2px 下划线 offset 4px）；搜索结果标签 `.search-result-tag` 与首页文章标签 `.bento-post-tag` 统一为 6px 小圆角、`accent-soft` 底 + `accent-text` 字，hover 加 `accent` 描边。首页 RAG 输入框 `.bento-card-ai .home-search-field` 默认无边框浅灰底，聚焦只变浅/深底色 + 中性柔和阴影，**不要加绿色边框或绿色 focus 光晕**。
+- **搜索高亮与标签**：关键词用 `.search-highlight`（透明底 + `accent-text` 700 粗体 + 2px 下划线 offset 4px）；搜索结果标签 `.search-result-tag` 与首页文章标签 `.bento-post-tag` 统一为 6px 小圆角、`accent-soft` 底 + `accent-text` 字，hover 加 `accent` 描边。首页 RAG 输入框 `.bento-card-ai .home-search-field` 默认无边框浅灰底，聚焦只变浅/深底色 + 中性柔和阴影，并显式给内层 `input:focus-visible` 设 `outline: none`（否则全局 `:focus-visible` 会画出绿色 outline），**不要加绿色边框或绿色 focus 光晕**。
 - **列表卡片固定内容槽位**：标签页卡片封面统一 2:1，标题预留 2 行、摘要预留 1 行，标签最多 3 个且单行（元信息行不换行），网格用 `auto-rows-fr`；首页紧凑列表用 `grid-cols-1 min-w-0` 与文本截断避免长摘要撑宽页面，封面缩略图移动端 80px、桌面 112px，不隐藏。避免字体切换或内容长度导致高度跳动
 - **文章目录响应式**：`Toc.tsx` 桌面默认展开、移动端默认折叠，尊重 `prefers-reduced-motion`；Markdown 正文用 `overflow-x: clip` 限制越界绘制，表格与代码在自身容器横向滚动，不能撑破整页；更新日志长提交信息在移动端独占一行并允许换行
 - **后台数据用 Drizzle 一次查询**：不要为文章/评论/留言/私信分别走多次 Supabase REST；鉴权与数据查询并行；`profiles.is_admin` 缓存 30 秒
